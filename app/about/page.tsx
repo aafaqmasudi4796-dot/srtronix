@@ -69,11 +69,11 @@ export default function AboutPage() {
       />
       {/* Hero Section with Laboratory Background - Full Screen Height */}
       <section className="relative min-h-screen min-h-[100dvh] flex items-center pt-24 sm:pt-28 pb-16 sm:pb-20 border-b border-slate-800 overflow-hidden">
-        {/* Clean Static Hero Background (OWON SDS1104 4K Ultra HD, Zero Blur) */}
+        {/* Clean Static Hero Background (4K Ultra HD Laboratory Workbench, Zero Blur) */}
         <div className="absolute inset-0 z-0 overflow-hidden select-none pointer-events-none" aria-hidden="true">
           <Image
-            src="/assets/about_owon_sds1104_4k_hero.jpg"
-            alt="SRTRONIX OWON SDS1104 4-Channel 100MHz Digital Storage Oscilloscope"
+            src="/assets/about_lab_workbench_hero_4k.jpg"
+            alt="SRTRONIX Precision Electronics Testing Workbench with Digital Storage Oscilloscope, DC Power Supply, and Signal Generator"
             fill
             priority
             quality={100}
@@ -81,8 +81,9 @@ export default function AboutPage() {
             sizes="100vw"
             className="object-cover object-center"
           />
-          {/* Subtle left-side text contrast scrim without blurring or dimming the oscilloscope */}
-          <div className="absolute inset-0 bg-gradient-to-r from-[#09090b]/60 via-[#09090b]/15 via-38% to-transparent pointer-events-none" />
+          {/* Left-side contrast gradient for readable white headline text without blurring the instruments */}
+          <div className="absolute inset-0 bg-gradient-to-r from-[#09090b]/80 via-[#09090b]/40 via-45% to-transparent pointer-events-none" />
+          <div className="absolute inset-x-0 bottom-0 h-20 sm:h-24 bg-gradient-to-t from-[#09090b] via-[#09090b]/35 to-transparent pointer-events-none" />
         </div>
 
         {/* Hero Content - Left Aligned */}
