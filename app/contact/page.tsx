@@ -71,7 +71,7 @@ export default function ContactPage() {
       />
       {/* Contact Hero with Oscilloscope Background - Full Screen Height */}
       <section className="relative min-h-screen min-h-[100dvh] flex items-center pt-24 sm:pt-28 pb-16 sm:pb-20 border-b border-slate-800 overflow-hidden">
-        {/* Clean Static Hero Background (Raw 4K Ultra HD, Zero Blur/Veil Overlays) */}
+        {/* Clean Static Hero Background (Raw 4K Ultra HD, Zero Blur/Veil Overlays, Equal Size to About Hero) */}
         <div className="absolute inset-0 z-0 overflow-hidden select-none pointer-events-none" aria-hidden="true">
           <Image
             src="/assets/contact_owon_spectrum_oscilloscope_uhd.jpg"
@@ -81,8 +81,10 @@ export default function ContactPage() {
             quality={100}
             unoptimized={true}
             sizes="100vw"
-            className="object-cover object-[64%_center] sm:object-center"
+            className="object-cover object-center"
           />
+          {/* Subtle bottom transition matching About hero without any line */}
+          <div className="absolute inset-x-0 bottom-0 h-20 sm:h-24 bg-gradient-to-t from-[#09090b] via-[#09090b]/35 to-transparent pointer-events-none" />
         </div>
 
         {/* Contact Hero Content - Shifted to Left Side */}
