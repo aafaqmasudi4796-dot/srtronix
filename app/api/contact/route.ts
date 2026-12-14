@@ -1,9 +1,28 @@
 import { NextResponse } from 'next/server';
 
+function escapeHtml(value: string): string {
+  return value.replace(/[&<>"']/g, (char) => {
+    const entities: Record<string, string> = {
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      '"': '&quot;',
+      "'": '&#39;',
+    };
+    return entities[char] || char;
+  });
+}
+
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { fullName, company, email, phone, product, inquiryType, message } = body;
+    const fullName = String(body.fullName ?? '').trim();
+    const company = String(body.company ?? '').trim();
+    const email = String(body.email ?? '').trim();
+    const phone = String(body.phone ?? '').trim();
+    const product = String(body.product ?? '').trim();
+    const inquiryType = String(body.inquiryType ?? 'Product Inquiry').trim();
+    const message = String(body.message ?? '').trim();
 
     // Validate required fields
     if (!fullName || !company || !email || !phone || !message) {
@@ -31,47 +50,62 @@ export async function POST(request: Request) {
     console.log(`Company / Institution: ${company}`);
     console.log(`Product: ${product || 'General / Multi-Instrument'}`);
     console.log(`Type: ${inquiryType}`);
-    console.log(`Message: ${message}`);
     console.log('--------------------------------------');
 
-    // If an email provider (such as Resend or SendGrid) is configured, trigger it here:
+    let emailDispatched = false;
+
+    // Trigger email delivery when Resend API key is configured
     if (process.env.RESEND_API_KEY) {
-      try {
-        const resendRes = await fetch('https://api.resend.com/emails', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+      const sender =
+        process.env.RESEND_FROM_EMAIL ||
+        process.env.CONTACT_FROM_EMAIL ||
+        'inquiries@srtronix.com';
+      const recipient = process.env.CONTACT_TO_EMAIL || 'sales@srtronix.com';
+
+      const resendRes = await fetch('https://api.resend.com/emails', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        },
+        body: JSON.stringify({
+          from: sender,
+          to: recipient,
+          reply_to: email,
+          subject: `[SRTRONIX Inquiry ${inquiryRef}] ${inquiryType} from ${company}`,
+          html: `
+            <h2>New SRTRONIX Instrument Inquiry</h2>
+            <p><strong>Reference:</strong> ${escapeHtml(inquiryRef)}</p>
+            <p><strong>Full Name:</strong> ${escapeHtml(fullName)}</p>
+            <p><strong>Company / Institution:</strong> ${escapeHtml(company)}</p>
+            <p><strong>Email:</strong> ${escapeHtml(email)}</p>
+            <p><strong>Phone:</strong> ${escapeHtml(phone)}</p>
+            <p><strong>Product Interested In:</strong> ${escapeHtml(product || 'General / Multi-Instrument')}</p>
+            <p><strong>Inquiry Type:</strong> ${escapeHtml(inquiryType)}</p>
+            <p><strong>Message:</strong><br />${escapeHtml(message).replace(/\n/g, '<br />')}</p>
+          `,
+        }),
+      });
+
+      if (!resendRes.ok) {
+        console.error('Resend email delivery failed with status:', resendRes.status);
+        return NextResponse.json(
+          {
+            error:
+              'Unable to deliver your email right now. Please contact us directly at sales@srtronix.com or +91 70224 29004.',
           },
-          body: JSON.stringify({
-            from: process.env.CONTACT_FROM_EMAIL || 'inquiries@srtronix.com',
-            to: process.env.CONTACT_TO_EMAIL || 'sales@srtronix.com',
-            subject: `[SRTRONIX Inquiry ${inquiryRef}] ${inquiryType} from ${company}`,
-            html: `
-              <h2>New SRTRONIX Instrument Inquiry</h2>
-              <p><strong>Reference:</strong> ${inquiryRef}</p>
-              <p><strong>Full Name:</strong> ${fullName}</p>
-              <p><strong>Company / Institution:</strong> ${company}</p>
-              <p><strong>Email:</strong> ${email}</p>
-              <p><strong>Phone:</strong> ${phone}</p>
-              <p><strong>Product Interested In:</strong> ${product || 'General / Multi'}</p>
-              <p><strong>Inquiry Type:</strong> ${inquiryType}</p>
-              <p><strong>Message:</strong><br />${message.replace(/\n/g, '<br />')}</p>
-            `,
-          }),
-        });
-        if (!resendRes.ok) {
-          console.warn('Resend email trigger failed status:', resendRes.status);
-        }
-      } catch (emailErr) {
-        console.error('Error forwarding to email service:', emailErr);
+          { status: 502 }
+        );
       }
+
+      emailDispatched = true;
     }
 
     return NextResponse.json(
       {
         success: true,
         reference: inquiryRef,
+        emailDispatched,
         message: 'Your inquiry has been received by SRTRONIX Instruments.',
       },
       { status: 200 }

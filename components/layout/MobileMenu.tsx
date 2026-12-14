@@ -171,19 +171,19 @@ export function MobileMenu({ isOpen, onClose, navLinks }: MobileMenuProps) {
               {/* Quick Contact Info */}
               <div className="pt-4 border-t border-slate-800/80 space-y-2 text-xs text-slate-400">
                 <div className="flex items-center gap-2">
-                  <Phone className="w-3.5 h-3.5 text-purple-400 shrink-0" />
-                  <a href={`tel:${companyDetails.phone}`} className="hover:text-purple-300">
+                  <Phone className="w-3.5 h-3.5 text-[#7bb0ed] shrink-0" />
+                  <a href={`tel:${companyDetails.phone}`} className="hover:text-[#7bb0ed]">
                     {companyDetails.phone}
                   </a>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Mail className="w-3.5 h-3.5 text-purple-400 shrink-0" />
-                  <a href={`mailto:${companyDetails.email}`} className="hover:text-purple-300">
+                  <Mail className="w-3.5 h-3.5 text-[#7bb0ed] shrink-0" />
+                  <a href={`mailto:${companyDetails.email}`} className="hover:text-[#7bb0ed]">
                     {companyDetails.email}
                   </a>
                 </div>
                 <div className="flex items-start gap-2">
-                  <MapPin className="w-3.5 h-3.5 text-purple-400 shrink-0 mt-0.5" />
+                  <MapPin className="w-3.5 h-3.5 text-[#7bb0ed] shrink-0 mt-0.5" />
                   <span>{companyDetails.address}</span>
                 </div>
               </div>

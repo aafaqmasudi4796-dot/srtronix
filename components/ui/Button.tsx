@@ -1,8 +1,17 @@
+'use client';
+
 import React from 'react';
 import Link from 'next/link';
+import { motion, type HTMLMotionProps } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
-export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElement> {
+const MotionLink = motion.create(Link);
+
+export interface ButtonProps
+  extends Omit<
+    React.ButtonHTMLAttributes<HTMLButtonElement>,
+    'onAnimationStart' | 'onDrag' | 'onDragEnd' | 'onDragStart'
+  > {
   variant?: 'primary' | 'secondary' | 'outline' | 'ghost';
   size?: 'sm' | 'md' | 'lg';
   href?: string;
@@ -24,17 +33,17 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-medium rounded-lg transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-500 focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:opacity-50 disabled:pointer-events-none cursor-pointer';
+      'inline-flex items-center justify-center font-medium rounded-lg transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7bb0ed] focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:opacity-50 disabled:pointer-events-none cursor-pointer';
 
     const variants = {
       primary:
-        'bg-purple-600 hover:bg-purple-500 text-white shadow-sm shadow-purple-500/20 hover:shadow-md hover:shadow-purple-500/30 active:scale-[0.98]',
+        'bg-[#4A7EB8] hover:bg-[#3d6ea4] text-white shadow-sm shadow-[#4A7EB8]/25 hover:shadow-md hover:shadow-[#4A7EB8]/35',
       secondary:
-        'bg-purple-950/70 hover:bg-purple-900/80 text-purple-200 border border-purple-800/50 hover:border-purple-700 active:scale-[0.98]',
+        'bg-[#0f2a4a]/90 hover:bg-[#173b64] text-[#9ec5f5] border border-[#4A7EB8]/50 hover:border-[#7bb0ed]/70',
       outline:
-        'bg-slate-900/90 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 hover:border-purple-500/60 active:scale-[0.98]',
+        'bg-slate-900/90 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 hover:border-[#4A7EB8]/70',
       ghost:
-        'text-slate-300 hover:text-white hover:bg-slate-800/60 active:scale-[0.98]',
+        'text-slate-300 hover:text-white hover:bg-slate-800/60',
     };
 
     const sizes = {
@@ -44,31 +53,42 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     };
 
     const combinedClasses = cn(baseStyles, variants[variant], sizes[size], className);
+    const motionProps = {
+      whileHover: { y: -1 },
+      whileTap: { scale: 0.98 },
+      transition: { duration: 0.18, ease: [0.22, 1, 0.36, 1] as [number, number, number, number] },
+    };
 
     if (href) {
       if (external) {
         return (
-          <a
+          <motion.a
             href={href}
             target="_blank"
             rel="noopener noreferrer"
             className={combinedClasses}
+            {...motionProps}
           >
             {children}
-          </a>
+          </motion.a>
         );
       }
       return (
-        <Link href={href} className={combinedClasses}>
+        <MotionLink href={href} className={combinedClasses} {...motionProps}>
           {children}
-        </Link>
+        </MotionLink>
       );
     }
 
     return (
-      <button ref={ref} className={combinedClasses} {...props}>
+      <motion.button
+        ref={ref}
+        className={combinedClasses}
+        {...motionProps}
+        {...(props as HTMLMotionProps<'button'>)}
+      >
         {children}
-      </button>
+      </motion.button>
     );
   }
 );

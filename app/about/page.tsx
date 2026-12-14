@@ -18,6 +18,13 @@ import { companyDetails, productCategories } from '@/data/products';
 import { AboutShowcase3D } from '@/components/about/AboutShowcase3D';
 import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
 import { SITE_URL } from '@/lib/site';
+import {
+  HeroMotion,
+  ScrollReveal,
+  StaggerGroup,
+  StaggerItem,
+  MotionSurface,
+} from '@/components/motion/MotionPrimitives';
 
 export const metadata: Metadata = {
   title: 'About SRTRONIX | Precision Laboratory Test Instruments & Smart Workbenches',
@@ -88,7 +95,7 @@ export default function AboutPage() {
 
         {/* Hero Content - Left Aligned */}
         <Container className="relative z-10">
-          <div className="max-w-2xl sm:max-w-3xl text-left space-y-4 sm:space-y-5 rounded-2xl p-4 sm:p-0 bg-[#09090b]/60 sm:bg-transparent border border-white/5 sm:border-transparent">
+          <HeroMotion className="max-w-2xl sm:max-w-3xl text-left space-y-4 sm:space-y-5 rounded-2xl p-4 sm:p-0 bg-[#09090b]/60 sm:bg-transparent border border-white/5 sm:border-transparent">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0f2a4a]/95 text-[#7bb0ed] text-xs font-semibold tracking-wider uppercase border border-[#4A7EB8]/80 shadow-lg backdrop-blur-md">
               <span className="w-1.5 h-1.5 rounded-full bg-[#4A7EB8] animate-pulse" />
               <span>ABOUT SRTRONIX</span>
@@ -104,7 +111,7 @@ export default function AboutPage() {
             <p className="text-sm sm:text-base lg:text-lg text-slate-100 sm:text-slate-200 leading-relaxed font-normal pt-1 max-w-2xl drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]">
               SRTRONIX is an Indian manufacturer of professional electronic test and measurement instruments, specializing in integrated Smart Work Bench Stations and benchtop scientific equipment.
             </p>
-          </div>
+          </HeroMotion>
         </Container>
       </section>
 
@@ -113,7 +120,7 @@ export default function AboutPage() {
         <Container size="wide">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 xl:gap-12 items-center">
             {/* Company Overview Text - On the Left Side */}
-            <div className="lg:col-span-6 space-y-5">
+            <ScrollReveal direction="right" className="lg:col-span-6 space-y-5">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0f2a4a] text-[#7bb0ed] text-xs font-semibold tracking-wider uppercase border border-[#4A7EB8]/40">
                 <span className="w-1.5 h-1.5 rounded-full bg-[#4A7EB8] animate-pulse" />
                 <span>WHO WE ARE</span>
@@ -148,12 +155,12 @@ export default function AboutPage() {
                   </div>
                 </div>
               </div>
-            </div>
+            </ScrollReveal>
 
             {/* Laboratory Assembly Showcase - Perfectly fills right 6 columns without dead gap */}
-            <div className="lg:col-span-6 w-full">
+            <ScrollReveal direction="left" delay={0.08} className="lg:col-span-6 w-full">
               <AboutShowcase3D />
-            </div>
+            </ScrollReveal>
           </div>
         </Container>
       </section>
@@ -161,62 +168,68 @@ export default function AboutPage() {
       {/* Our Engineering Approach */}
       <section className="py-14 sm:py-20 bg-slate-950/70 border-b border-slate-800">
         <Container>
-          <div className="max-w-2xl mx-auto text-center space-y-3 mb-10 sm:mb-14">
+          <ScrollReveal className="max-w-2xl mx-auto text-center space-y-3 mb-10 sm:mb-14">
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight">
               Our Engineering Approach
             </h2>
             <p className="text-slate-400 text-sm sm:text-base">
               Principles that govern the design, assembly, and testing of our instruments.
             </p>
-          </div>
+          </ScrollReveal>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+          <StaggerGroup className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
             {/* Principle 1 */}
-            <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 shadow-md space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-[#0f2a4a] text-[#7bb0ed] border border-[#4A7EB8]/40 flex items-center justify-center">
-                <Microscope className="w-5 h-5 text-[#4A7EB8]" />
-              </div>
-              <h3 className="text-lg font-bold text-white">
-                Precision &amp; Accuracy
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                We calibrate instruments to strict tolerances—from 0.05% basic accuracy in our LCR testing modules to millivolt resolution in linear power supplies—ensuring that every measurement is dependable.
-              </p>
-            </div>
+            <StaggerItem>
+              <MotionSurface className="h-full p-6 rounded-2xl bg-slate-900/60 border border-slate-800 shadow-md space-y-3">
+                <div className="w-10 h-10 rounded-xl bg-[#0f2a4a] text-[#7bb0ed] border border-[#4A7EB8]/40 flex items-center justify-center">
+                  <Microscope className="w-5 h-5 text-[#4A7EB8]" />
+                </div>
+                <h3 className="text-lg font-bold text-white">
+                  Precision &amp; Accuracy
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                  We calibrate instruments to strict tolerances—from 0.05% basic accuracy in our LCR testing modules to millivolt resolution in linear power supplies—ensuring that every measurement is dependable.
+                </p>
+              </MotionSurface>
+            </StaggerItem>
 
             {/* Principle 2 */}
-            <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 shadow-md space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-[#0f2a4a] text-[#7bb0ed] border border-[#4A7EB8]/40 flex items-center justify-center">
-                <ShieldCheck className="w-5 h-5 text-[#4A7EB8]" />
-              </div>
-              <h3 className="text-lg font-bold text-white">
-                Reliability &amp; Quality
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                Utilizing durable mild steel enclosures, comprehensive circuit protections (OVP, OCP, OTP), and 2-pole MCBs, our instruments are engineered for long service lives in high-use environments.
-              </p>
-            </div>
+            <StaggerItem>
+              <MotionSurface className="h-full p-6 rounded-2xl bg-slate-900/60 border border-slate-800 shadow-md space-y-3">
+                <div className="w-10 h-10 rounded-xl bg-[#0f2a4a] text-[#7bb0ed] border border-[#4A7EB8]/40 flex items-center justify-center">
+                  <ShieldCheck className="w-5 h-5 text-[#4A7EB8]" />
+                </div>
+                <h3 className="text-lg font-bold text-white">
+                  Reliability &amp; Quality
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                  Utilizing durable mild steel enclosures, comprehensive circuit protections (OVP, OCP, OTP), and 2-pole MCBs, our instruments are engineered for long service lives in high-use environments.
+                </p>
+              </MotionSurface>
+            </StaggerItem>
 
             {/* Principle 3 */}
-            <div className="p-6 rounded-2xl bg-slate-900/60 border border-slate-800 shadow-md space-y-3">
-              <div className="w-10 h-10 rounded-xl bg-[#0f2a4a] text-[#7bb0ed] border border-[#4A7EB8]/40 flex items-center justify-center">
-                <Wrench className="w-5 h-5 text-[#4A7EB8]" />
-              </div>
-              <h3 className="text-lg font-bold text-white">
-                Practical Laboratory Solutions
-              </h3>
-              <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
-                We design with real engineer workflows in mind: lockable caster wheels, integrated cable-free instrument racks, intuitive control knobs, and versatile SCPI/Modbus automation interfaces.
-              </p>
-            </div>
-          </div>
+            <StaggerItem>
+              <MotionSurface className="h-full p-6 rounded-2xl bg-slate-900/60 border border-slate-800 shadow-md space-y-3">
+                <div className="w-10 h-10 rounded-xl bg-[#0f2a4a] text-[#7bb0ed] border border-[#4A7EB8]/40 flex items-center justify-center">
+                  <Wrench className="w-5 h-5 text-[#4A7EB8]" />
+                </div>
+                <h3 className="text-lg font-bold text-white">
+                  Practical Laboratory Solutions
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                  We design with real engineer workflows in mind: lockable caster wheels, integrated cable-free instrument racks, intuitive control knobs, and versatile SCPI/Modbus automation interfaces.
+                </p>
+              </MotionSurface>
+            </StaggerItem>
+          </StaggerGroup>
         </Container>
       </section>
 
       {/* Engineered & Assembled in India */}
       <section className="py-14 sm:py-20 bg-[#09090b] border-b border-slate-800">
         <Container>
-          <div className="max-w-4xl mx-auto rounded-3xl bg-gradient-to-br from-[#0f2a4a]/80 via-slate-900 to-black text-white p-6 sm:p-10 lg:p-14 relative overflow-hidden border border-[#4A7EB8]/40 shadow-2xl">
+          <ScrollReveal className="max-w-4xl mx-auto rounded-3xl bg-gradient-to-br from-[#0f2a4a]/80 via-slate-900 to-black text-white p-6 sm:p-10 lg:p-14 relative overflow-hidden border border-[#4A7EB8]/40 shadow-2xl">
             <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-[#4A7EB8]/20 rounded-full blur-3xl pointer-events-none" />
 
             <div className="relative space-y-6">
@@ -248,48 +261,49 @@ export default function AboutPage() {
                 </span>
               </div>
             </div>
-          </div>
+          </ScrollReveal>
         </Container>
       </section>
 
       {/* Product Expertise Section */}
       <section className="py-12 sm:py-16 bg-slate-950/60 border-b border-slate-800">
         <Container>
-          <div className="max-w-3xl mx-auto text-center space-y-3 mb-10 sm:mb-12">
+          <ScrollReveal className="max-w-3xl mx-auto text-center space-y-3 mb-10 sm:mb-12">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">
               Our Product Expertise
             </h2>
             <p className="text-slate-400 text-sm sm:text-base">
               Providing instrumentation across specialized electronic testing domains.
             </p>
-          </div>
+          </ScrollReveal>
 
-          <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
+          <StaggerGroup staggerDelay={0.05} className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">
             {productCategories.slice(1).map((cat, i) => (
-              <Link
-                key={i}
-                href={`/products?category=${encodeURIComponent(cat)}`}
-                className="p-4 rounded-xl bg-slate-900/60 border border-slate-800 hover:border-[#4A7EB8]/60 hover:shadow-lg transition-all group flex flex-col justify-between"
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <div className="w-8 h-8 rounded-lg bg-[#0f2a4a]/80 text-[#7bb0ed] border border-[#4A7EB8]/40 flex items-center justify-center group-hover:bg-[#4A7EB8] group-hover:text-white transition-colors">
-                    <Zap className="w-4 h-4" />
+              <StaggerItem key={i} className="flex">
+                <Link
+                  href={`/products?category=${encodeURIComponent(cat)}`}
+                  className="w-full p-4 rounded-xl bg-slate-900/60 border border-slate-800 hover:border-[#4A7EB8]/60 hover:shadow-lg transition-all group flex flex-col justify-between"
+                >
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="w-8 h-8 rounded-lg bg-[#0f2a4a]/80 text-[#7bb0ed] border border-[#4A7EB8]/40 flex items-center justify-center group-hover:bg-[#4A7EB8] group-hover:text-white transition-colors">
+                      <Zap className="w-4 h-4" />
+                    </div>
+                    <ArrowRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-[#7bb0ed] group-hover:translate-x-0.5 transition-all" />
                   </div>
-                  <ArrowRight className="w-3.5 h-3.5 text-slate-500 group-hover:text-[#7bb0ed] group-hover:translate-x-0.5 transition-all" />
-                </div>
-                <div className="text-xs sm:text-sm font-bold text-slate-200 group-hover:text-[#7bb0ed] transition-colors">
-                  {cat}
-                </div>
-              </Link>
+                  <div className="text-xs sm:text-sm font-bold text-slate-200 group-hover:text-[#7bb0ed] transition-colors">
+                    {cat}
+                  </div>
+                </Link>
+              </StaggerItem>
             ))}
-          </div>
+          </StaggerGroup>
         </Container>
       </section>
 
       {/* Final About CTA */}
       <section className="py-12 sm:py-16 bg-[#09090b] text-center">
         <Container>
-          <div className="max-w-2xl mx-auto space-y-5">
+          <ScrollReveal className="max-w-2xl mx-auto space-y-5">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-white">
               Let&apos;s Build Better Testing Solutions.
             </h2>
@@ -302,7 +316,7 @@ export default function AboutPage() {
                 <ArrowRight className="w-4 h-4 ml-1" />
               </Button>
             </div>
-          </div>
+          </ScrollReveal>
         </Container>
       </section>
     </div>

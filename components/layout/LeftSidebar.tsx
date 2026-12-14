@@ -2,6 +2,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 import { useState } from 'react';
 import { Menu, X } from 'lucide-react';
 
@@ -23,9 +24,11 @@ export default function Navbar() {
 
           {/* Logo */}
           <Link href="/" className="flex items-center gap-3">
-            <img
-              src="/logo.png"
+            <Image
+              src="/assets/logo.jpeg"
               alt="SR TRONIX"
+              width={160}
+              height={40}
               className="h-10 w-auto object-contain"
             />
             <span className="text-xl font-bold tracking-wide text-white">

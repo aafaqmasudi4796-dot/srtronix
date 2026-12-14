@@ -3,24 +3,30 @@
 import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
-  ArrowLeft,
   ArrowRight,
   CheckCircle2,
   Share2,
   ShieldCheck,
-  Cpu,
-  Layers,
   Sparkles,
   Download,
+  FileText,
   PhoneCall,
-  Check,
+  Headphones,
 } from 'lucide-react';
 import { Product } from '@/types/product';
 import { Container } from '@/components/ui/Container';
 import { Button } from '@/components/ui/Button';
 import { ProductCard } from '@/components/products/ProductCard';
+import { WhatsAppIcon } from '@/components/ui/WhatsAppButton';
 import { companyDetails } from '@/data/products';
+import {
+  HeroMotion,
+  ScrollReveal,
+  StaggerGroup,
+  StaggerItem,
+} from '@/components/motion/MotionPrimitives';
 
 interface ProductDetailsProps {
   product: Product;
@@ -38,11 +44,17 @@ export function ProductDetails({ product, relatedProducts }: ProductDetailsProps
     }
   };
 
+  const whatsappMessage = encodeURIComponent(
+    `Hello SRTRONIX Instruments, I would like to request a quotation and technical documentation for ${product.name}.`
+  );
+  const whatsappUrl = `https://wa.me/917022429004?text=${whatsappMessage}`;
+
   return (
     <div className="bg-[#09090b] pt-24 sm:pt-28 pb-12 sm:pb-16 text-slate-200">
       <Container>
         {/* Breadcrumb Navigation */}
-        <nav className="flex items-center gap-2 text-xs text-slate-400 mb-8 overflow-x-auto whitespace-nowrap">
+        <HeroMotion y={8} duration={0.4}>
+          <nav className="flex items-center gap-2 text-xs text-slate-400 mb-8 overflow-x-auto whitespace-nowrap">
           <Link href="/" className="hover:text-[#7bb0ed] transition-colors">
             Home
           </Link>
@@ -62,11 +74,12 @@ export function ProductDetails({ product, relatedProducts }: ProductDetailsProps
             {product.name}
           </span>
         </nav>
+        </HeroMotion>
 
         {/* Top Product Hero Layout */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-14 pb-14 border-b border-slate-800">
           {/* Left Column: Static Clean Image Showcase / Gallery (No 3D Tilt) */}
-          <div className="lg:col-span-6 space-y-4">
+          <HeroMotion delay={0.05} className="lg:col-span-6 space-y-4">
             <div className="group relative aspect-[4/3] rounded-2xl bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 border border-slate-800 p-2 sm:p-4 flex items-center justify-center overflow-hidden shadow-2xl shadow-black/80">
               {/* High-Definition Instrument Image */}
               <div className="w-full h-full relative flex items-center justify-center">
@@ -92,13 +105,6 @@ export function ProductDetails({ product, relatedProducts }: ProductDetailsProps
                 </div>
               )}
 
-              <div className="absolute top-4 right-4 pointer-events-none">
-                <div className="bg-slate-950/90 text-slate-200 text-[10px] font-semibold tracking-wider uppercase px-2.5 py-1 rounded-full border border-white/20 backdrop-blur-md flex items-center gap-1.5 shadow-lg">
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#4A7EB8]" />
-                  <span>Ultra HD</span>
-                </div>
-              </div>
-
               {/* Ambient Pedestal Glow */}
               <div className="absolute inset-x-12 bottom-3 h-8 rounded-full bg-[#4A7EB8]/20 blur-xl pointer-events-none" />
             </div>
@@ -111,16 +117,26 @@ export function ProductDetails({ product, relatedProducts }: ProductDetailsProps
               </div>
               <button
                 onClick={handleShare}
-                className="inline-flex items-center gap-1 text-slate-300 hover:text-[#7bb0ed] font-medium transition-colors"
+                className="inline-flex items-center gap-1 text-slate-300 hover:text-[#7bb0ed] font-medium transition-colors cursor-pointer"
               >
                 <Share2 className="w-3.5 h-3.5" />
-                <span>{copied ? 'Link Copied!' : 'Share Product'}</span>
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.span
+                    key={copied ? 'copied' : 'share'}
+                    initial={{ opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.16 }}
+                  >
+                    {copied ? 'Link Copied!' : 'Share Product'}
+                  </motion.span>
+                </AnimatePresence>
               </button>
             </div>
-          </div>
+          </HeroMotion>
 
           {/* Right Column: Key Details & Purchasing Inquiry */}
-          <div className="lg:col-span-6 flex flex-col justify-between space-y-6">
+          <HeroMotion delay={0.1} className="lg:col-span-6 flex flex-col justify-between space-y-6">
             <div className="space-y-4">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0f2a4a]/70 border border-[#4A7EB8]/60 text-[#7bb0ed] text-xs font-semibold">
                 <span>{product.category}</span>
@@ -136,9 +152,9 @@ export function ProductDetails({ product, relatedProducts }: ProductDetailsProps
 
               {/* Key Specs Matrix */}
               <div className="pt-2">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-3">
+                <h2 className="text-xs font-bold uppercase tracking-wider text-slate-400 mb-3">
                   Highlights &amp; Specifications
-                </h3>
+                </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {product.keySpecs.map((spec, i) => (
                     <div
@@ -177,13 +193,23 @@ export function ProductDetails({ product, relatedProducts }: ProductDetailsProps
 
               <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
                 <Button
-                  href={`/contact?product=${encodeURIComponent(product.name)}`}
+                  href={`/contact?product=${encodeURIComponent(product.name)}#inquire`}
                   size="lg"
                   className="w-full sm:w-auto flex-1 font-semibold shadow-md shadow-[#4A7EB8]/30 justify-center"
                 >
-                  <span>INQUIRE NOW FOR THIS INSTRUMENT</span>
+                  <span>Request a Quotation</span>
                   <ArrowRight className="w-4 h-4 ml-1.5" />
                 </Button>
+
+                <a
+                  href={whatsappUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-2 rounded-lg border border-emerald-500/40 bg-emerald-950/50 px-5 py-3.5 text-sm font-semibold text-emerald-300 transition-colors hover:bg-emerald-600 hover:text-white hover:border-emerald-500"
+                >
+                  <WhatsAppIcon className="w-4 h-4 fill-current shrink-0" />
+                  <span>WhatsApp Enquiry</span>
+                </a>
 
                 <Button
                   href={`tel:${companyDetails.phone}`}
@@ -196,19 +222,45 @@ export function ProductDetails({ product, relatedProducts }: ProductDetailsProps
                 </Button>
               </div>
 
-              <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
-                <span>Fast response within 24 hours</span>
-                <span>GST Invoicing &amp; Warranty included</span>
+              {/* Verified Documentation & Support Row */}
+              {(product.datasheetUrl || product.manualUrl) && (
+                <div className="flex flex-wrap items-center gap-3 pt-1">
+                  {product.datasheetUrl && (
+                    <a
+                      href={product.datasheetUrl}
+                      download
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/90 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-[#4A7EB8] hover:text-white transition-colors"
+                    >
+                      <Download className="w-3.5 h-3.5 text-[#7bb0ed]" />
+                      <span>Download Technical Datasheet</span>
+                    </a>
+                  )}
+                  {product.manualUrl && (
+                    <a
+                      href={product.manualUrl}
+                      download
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-900/90 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-[#4A7EB8] hover:text-white transition-colors"
+                    >
+                      <FileText className="w-3.5 h-3.5 text-[#7bb0ed]" />
+                      <span>Download User Manual</span>
+                    </a>
+                  )}
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400 pt-1">
+                <span>Official GST quotation &amp; technical consultation</span>
+                <span>Direct engineering support from Bengaluru</span>
               </div>
             </div>
-          </div>
+          </HeroMotion>
         </div>
 
         {/* Comprehensive Technical Specifications & Features Tabs */}
         <div className="py-14 border-b border-slate-800">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
             {/* Left 7 Columns: Technical Specifications Breakdown */}
-            <div className="lg:col-span-7 space-y-6">
+            <ScrollReveal className="lg:col-span-7 space-y-6">
               <div>
                 <h2 className="text-2xl font-bold text-white tracking-tight">
                   Technical Specifications
@@ -218,9 +270,9 @@ export function ProductDetails({ product, relatedProducts }: ProductDetailsProps
                 </p>
               </div>
 
-              <div className="space-y-6">
+              <StaggerGroup className="space-y-6">
                 {product.fullSpecs.map((group, idx) => (
-                  <div
+                  <StaggerItem
                     key={idx}
                     className="border border-slate-800 rounded-xl overflow-hidden shadow-md bg-slate-900/40"
                   >
@@ -244,13 +296,13 @@ export function ProductDetails({ product, relatedProducts }: ProductDetailsProps
                         </div>
                       ))}
                     </dl>
-                  </div>
+                  </StaggerItem>
                 ))}
-              </div>
-            </div>
+              </StaggerGroup>
+            </ScrollReveal>
 
             {/* Right 5 Columns: Key Features & Applications */}
-            <div className="lg:col-span-5 space-y-8">
+            <ScrollReveal delay={0.08} className="lg:col-span-5 space-y-8">
               {/* Features List */}
               <div className="p-6 rounded-2xl bg-slate-900/50 border border-slate-800 space-y-4">
                 <h3 className="text-lg font-bold text-white">
@@ -285,14 +337,40 @@ export function ProductDetails({ product, relatedProducts }: ProductDetailsProps
                   </div>
                 </div>
               )}
-            </div>
+
+              {/* Support, Documentation & Warranty Info */}
+              <div className="p-6 rounded-2xl bg-slate-900/50 border border-slate-800 space-y-3 shadow-md">
+                <h3 className="text-base font-bold text-white flex items-center gap-2">
+                  <ShieldCheck className="w-4 h-4 text-[#7bb0ed]" />
+                  <span>Documentation &amp; Technical Support</span>
+                </h3>
+                <p className="text-xs sm:text-sm text-slate-400 leading-relaxed">
+                  {product.supportNote ||
+                    `For detailed technical datasheets, user manuals, warranty terms, or institutional bulk configurations for ${product.name}, contact our Bengaluru engineering support desk.`}
+                </p>
+                {product.warranty && (
+                  <p className="text-xs text-slate-300 font-medium">
+                    Warranty Coverage: {product.warranty}
+                  </p>
+                )}
+                <div className="pt-1 flex flex-wrap items-center gap-3 text-xs">
+                  <a
+                    href={`mailto:${companyDetails.supportEmail}?subject=${encodeURIComponent(`Technical Documentation Request: ${product.name}`)}`}
+                    className="inline-flex items-center gap-1.5 text-[#7bb0ed] hover:text-white font-semibold transition-colors"
+                  >
+                    <Headphones className="w-3.5 h-3.5" />
+                    <span>{companyDetails.supportEmail}</span>
+                  </a>
+                </div>
+              </div>
+            </ScrollReveal>
           </div>
         </div>
 
         {/* Related Products Section */}
         {relatedProducts.length > 0 && (
           <div className="pt-14 space-y-8">
-            <div className="flex items-center justify-between">
+            <ScrollReveal className="flex items-center justify-between">
               <div>
                 <h2 className="text-2xl font-bold text-white">
                   Related Instruments
@@ -305,13 +383,15 @@ export function ProductDetails({ product, relatedProducts }: ProductDetailsProps
                 <span>View Full Catalog</span>
                 <ArrowRight className="w-3.5 h-3.5 ml-1" />
               </Button>
-            </div>
+            </ScrollReveal>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <StaggerGroup className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {relatedProducts.map((rel) => (
-                <ProductCard key={rel.id} product={rel} />
+                <StaggerItem key={rel.id} className="flex">
+                  <ProductCard product={rel} />
+                </StaggerItem>
               ))}
-            </div>
+            </StaggerGroup>
           </div>
         )}
       </Container>

@@ -302,9 +302,9 @@ export function Hero() {
 
                   {/* TRUST LINE */}
                   <div className="pt-2 sm:pt-4 flex flex-wrap items-center gap-3 sm:gap-5 text-[11px] font-medium tracking-wider text-slate-400">
-                    <span className="text-[#4A7EB8] font-semibold">• Traceable Calibration</span>
+                    <span className="text-[#4A7EB8] font-semibold">• Factory Calibrated</span>
                     <span>• Heavy-Duty Steel Construction</span>
-                    <span>• Direct Factory Warranty</span>
+                    <span>• Direct Factory Support</span>
                   </div>
                 </motion.div>
               </AnimatePresence>
@@ -340,7 +340,7 @@ export function Hero() {
               <div className="relative w-[260px] h-[260px] xs:w-[300px] xs:h-[300px] sm:w-[420px] sm:h-[420px] lg:w-[480px] lg:h-[480px] flex items-center justify-center">
 
                 {/* AMBIENT GLOW & PEDESTAL */}
-                <div className="pointer-events-none absolute -inset-8 sm:-inset-12 rounded-full bg-gradient-to-tr from-[#4A7EB8]/25 via-blue-600/15 to-purple-600/10 blur-2xl" />
+                <div className="pointer-events-none absolute -inset-8 sm:-inset-12 rounded-full bg-gradient-to-tr from-[#4A7EB8]/25 via-blue-600/15 to-[#0f2a4a]/20 blur-2xl" />
 
                 {/* OUTER DIAL WHEEL */}
                 <motion.div
@@ -356,7 +356,7 @@ export function Hero() {
                   <span className="absolute top-0 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-orange-400 shadow-md shadow-orange-400" />
                   <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-[#4A7EB8] shadow-md shadow-[#4A7EB8]" />
                   <span className="absolute left-0 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-amber-400 shadow-md shadow-amber-400" />
-                  <span className="absolute right-0 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-purple-400 shadow-md shadow-purple-400" />
+                  <span className="absolute right-0 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-[#7bb0ed] shadow-md shadow-[#7bb0ed]" />
                 </motion.div>
 
                 {/* CIRCULAR APERTURE MASK (The Slide Portal) */}

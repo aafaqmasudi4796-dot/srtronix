@@ -1,14 +1,14 @@
-import Link from 'next/link';
-import { ArrowLeft, Home, Package } from 'lucide-react';
+import { Home, Package } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { Button } from '@/components/ui/Button';
+import { HeroMotion } from '@/components/motion/MotionPrimitives';
 
 export default function NotFound() {
   return (
     <div className="py-24 sm:py-32 bg-[#09090b] text-center text-slate-200">
       <Container>
-        <div className="max-w-md mx-auto space-y-6">
-          <div className="w-16 h-16 mx-auto rounded-2xl bg-purple-950/80 text-purple-300 flex items-center justify-center font-mono font-bold text-2xl border border-purple-800/60 shadow-lg shadow-purple-950/40">
+        <HeroMotion className="max-w-md mx-auto space-y-6">
+          <div className="w-16 h-16 mx-auto rounded-2xl bg-[#0f2a4a]/90 text-[#7bb0ed] flex items-center justify-center font-mono font-bold text-2xl border border-[#4A7EB8]/60 shadow-lg shadow-[#0f2a4a]/40">
             404
           </div>
           <h1 className="text-3xl font-extrabold text-white tracking-tight">
@@ -27,7 +27,7 @@ export default function NotFound() {
               <span>Explore Products</span>
             </Button>
           </div>
-        </div>
+        </HeroMotion>
       </Container>
     </div>
   );

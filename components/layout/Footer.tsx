@@ -6,6 +6,11 @@ import { Container } from '@/components/ui/Container';
 import { companyDetails, productCategories } from '@/data/products';
 import { WhatsAppIcon } from '@/components/ui/WhatsAppButton';
 import {
+  ScrollReveal,
+  StaggerGroup,
+  StaggerItem,
+} from '@/components/motion/MotionPrimitives';
+import {
   Phone,
   Mail,
   MapPin,
@@ -19,19 +24,19 @@ export function Footer() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="relative overflow-hidden border-t border-[#4A7EB8]/30 bg-gradient-to-br from-[#050816] via-[#09152b] to-[#160B2D] text-slate-300">
+    <footer className="relative overflow-hidden border-t border-[#4A7EB8]/30 bg-gradient-to-br from-[#050816] via-[#09152b] to-[#081226] text-slate-300">
 
       {/* BACKGROUND GLOW */}
       <div className="pointer-events-none absolute inset-0 overflow-hidden">
         <div className="absolute -left-40 -top-40 h-[450px] w-[450px] rounded-full bg-[#4A7EB8]/20 blur-[130px]" />
-        <div className="absolute -right-40 top-20 h-[500px] w-[500px] rounded-full bg-purple-600/15 blur-[140px]" />
+        <div className="absolute -right-40 top-20 h-[500px] w-[500px] rounded-full bg-[#0f2a4a]/40 blur-[140px]" />
         <div className="absolute bottom-0 left-1/3 h-[300px] w-[400px] rounded-full bg-[#4A7EB8]/15 blur-[120px]" />
       </div>
 
       {/* TOP QUALITY BANNER */}
       <div className="relative border-b border-white/10 bg-gradient-to-r from-[#0f2a4a]/85 via-[#09152b] to-[#0f2a4a]/60 py-6">
         <Container>
-          <div className="flex flex-col items-center justify-between gap-4 text-xs sm:text-sm md:flex-row">
+          <ScrollReveal distance={14} className="flex flex-col items-center justify-between gap-4 text-xs sm:text-sm md:flex-row">
             <div className="flex items-center gap-2 font-medium text-[#7bb0ed]">
               <ShieldCheck className="h-4 w-4 shrink-0 text-[#4A7EB8]" />
               <span>{companyDetails.trustBadge}</span>
@@ -45,19 +50,19 @@ export function Footer() {
 
               <span className="flex items-center gap-1.5">
                 <CheckCircle2 className="h-3.5 w-3.5 text-[#4A7EB8]" />
-                Industry Calibration Standards
+                Factory Tested &amp; Calibrated
               </span>
             </div>
-          </div>
+          </ScrollReveal>
         </Container>
       </div>
 
       {/* MAIN FOOTER */}
       <Container className="relative pb-12 pt-14">
-        <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12 lg:gap-8">
+        <StaggerGroup className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12 lg:gap-8">
 
           {/* BRAND INFO */}
-          <div className="space-y-4 lg:col-span-4">
+          <StaggerItem className="space-y-4 lg:col-span-4">
 
             {/* UPDATED LOGO */}
             <Link href="/" className="inline-flex items-center">
@@ -81,10 +86,10 @@ export function Footer() {
                 {companyDetails.legalName}
               </div>
             </div>
-          </div>
+          </StaggerItem>
 
           {/* NAVIGATION */}
-          <div className="space-y-4 lg:col-span-2">
+          <StaggerItem className="space-y-4 lg:col-span-2">
             <h3 className="text-xs font-bold uppercase tracking-[2px] text-[#7bb0ed]">
               Navigation
             </h3>
@@ -107,10 +112,10 @@ export function Footer() {
                 </li>
               ))}
             </ul>
-          </div>
+          </StaggerItem>
 
           {/* PRODUCT CATEGORIES */}
-          <div className="space-y-4 lg:col-span-3">
+          <StaggerItem className="space-y-4 lg:col-span-3">
             <h3 className="text-xs font-bold uppercase tracking-[2px] text-[#7bb0ed]">
               Instruments Catalog
             </h3>
@@ -131,10 +136,10 @@ export function Footer() {
                 </li>
               ))}
             </ul>
-          </div>
+          </StaggerItem>
 
           {/* CONTACT DETAILS */}
-          <div className="space-y-4 lg:col-span-3">
+          <StaggerItem className="space-y-4 lg:col-span-3">
             <h3 className="text-xs font-bold uppercase tracking-[2px] text-[#4A7EB8]">
               Contact Desk
             </h3>
@@ -196,11 +201,11 @@ export function Footer() {
                 <span>{companyDetails.workingHours}</span>
               </li>
             </ul>
-          </div>
-        </div>
+          </StaggerItem>
+        </StaggerGroup>
 
         {/* BOTTOM BAR */}
-        <div className="mt-12 flex flex-col items-center justify-between gap-5 border-t border-white/10 pt-8 text-xs text-slate-500 sm:flex-row">
+        <ScrollReveal distance={10} className="mt-12 flex flex-col items-center justify-between gap-5 border-t border-white/10 pt-8 text-xs text-slate-500 sm:flex-row">
           <p className="text-center sm:text-left">
             © {currentYear} {companyDetails.legalName}. All rights reserved.
           </p>
@@ -222,16 +227,16 @@ export function Footer() {
 
             <Link
               href="/contact"
-              className="transition-colors hover:text-white-300"
+              className="transition-colors hover:text-[#7bb0ed]"
             >
               Support
             </Link>
           </div>
-        </div>
+        </ScrollReveal>
       </Container>
 
       {/* BOTTOM GRADIENT LINE */}
-      <div className="relative h-[3px] w-full bg-gradient-to-r from-[#4A7EB8] via-purple-500 to-[#7bb0ed]" />
+      <div className="relative h-[3px] w-full bg-gradient-to-r from-[#0f2a4a] via-[#4A7EB8] to-[#7bb0ed]" />
     </footer>
   );
 }

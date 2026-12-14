@@ -1,5 +1,6 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
+import { ScrollReveal } from '@/components/motion/MotionPrimitives';
 
 interface SectionHeadingProps {
   badge?: string;
@@ -19,7 +20,7 @@ export function SectionHeading({
   titleClassName,
 }: SectionHeadingProps) {
   return (
-    <div
+    <ScrollReveal
       className={cn(
         'max-w-3xl space-y-3',
         align === 'center' ? 'mx-auto text-center' : 'text-left',
@@ -29,10 +30,10 @@ export function SectionHeading({
       {badge && (
         <div
           className={cn(
-            'inline-flex items-center gap-2 px-3 py-1 text-xs font-semibold uppercase tracking-wider rounded-full bg-purple-950/70 text-purple-300 border border-purple-800/60 shadow-xs'
+            'inline-flex items-center gap-2 px-3 py-1 text-xs font-semibold uppercase tracking-wider rounded-full bg-[#0f2a4a]/85 text-[#7bb0ed] border border-[#4A7EB8]/50 shadow-xs'
           )}
         >
-          <span className="h-1.5 w-1.5 rounded-full bg-purple-400 animate-pulse" />
+          <span className="h-1.5 w-1.5 rounded-full bg-[#7bb0ed] animate-pulse" />
           {badge}
         </div>
       )}
@@ -49,6 +50,6 @@ export function SectionHeading({
           {description}
         </p>
       )}
-    </div>
+    </ScrollReveal>
   );
 }

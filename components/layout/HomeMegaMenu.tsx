@@ -8,12 +8,6 @@ import {
   ArrowRight,
   Sparkles,
   ChevronRight,
-  ShieldCheck,
-  Factory,
-  Cpu,
-  Layers,
-  Wrench,
-  CheckCircle2,
 } from 'lucide-react';
 
 interface HomeMegaMenuProps {
@@ -41,7 +35,7 @@ const homeSections: HomeSectionItem[] = [
     description:
       'All-in-one customizable laboratory workbench combining Oscilloscope, DC Power Supply, DMM, LCR meter, and Transistor Tester into a single M.S. console.',
     image: '/assets/images/electronic_smart_work_station.jpg',
-    href: '/#catalog-section',
+    href: '/#featured-products',
     badge: 'Flagship Platform',
   },
   {
@@ -72,7 +66,7 @@ const homeSections: HomeSectionItem[] = [
     category: 'Domestic Assembly',
     spec: 'Direct from Bengaluru, India',
     description:
-      'Every SRTRONIX instrument is crafted from durable mild steel, quality components, and NABL-traceable calibration standards.',
+      'Every SRTRONIX instrument is crafted from durable mild steel, quality components, and standardized factory calibration protocols.',
     image: '/assets/images/electronic_smart_work_station.jpg',
     href: '/about',
     badge: 'Craftsmanship',

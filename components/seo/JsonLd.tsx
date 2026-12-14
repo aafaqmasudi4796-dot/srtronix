@@ -19,7 +19,7 @@ export function RootJsonLd() {
         logo: {
           '@type': 'ImageObject',
           '@id': `${SITE_URL}/#logo`,
-          url: getAbsoluteUrl('/assets/images/electronic_smart_work_station.jpg'),
+          url: getAbsoluteUrl('/assets/logo.jpeg'),
           caption: 'SRTRONIX Instruments',
         },
         image: getAbsoluteUrl('/assets/images/electronic_smart_work_station.jpg'),
@@ -39,14 +39,14 @@ export function RootJsonLd() {
             '@type': 'ContactPoint',
             telephone: '+91-7022429004',
             contactType: 'sales',
-            areaServed: 'IN',
+            areaServed: ['IN', 'Worldwide'],
             availableLanguage: ['English', 'Hindi'],
           },
           {
             '@type': 'ContactPoint',
             telephone: '+91-7022429004',
             contactType: 'customer service',
-            areaServed: 'IN',
+            areaServed: ['IN', 'Worldwide'],
             availableLanguage: ['English', 'Hindi'],
           },
         ],
@@ -140,12 +140,6 @@ export function ProductJsonLd({ product }: { product: Product }) {
       '@type': 'Offer',
       url: productUrl,
       priceCurrency: 'INR',
-      price: '0',
-      priceSpecification: {
-        '@type': 'PriceSpecification',
-        priceCurrency: 'INR',
-        valueAddedTaxIncluded: true,
-      },
       availability: 'https://schema.org/InStock',
       itemCondition: 'https://schema.org/NewCondition',
       seller: {

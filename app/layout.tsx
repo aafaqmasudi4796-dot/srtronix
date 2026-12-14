@@ -7,6 +7,7 @@ import Navbar from '@/components/layout/Navbar';
 import { Footer } from '@/components/layout/Footer';
 import { AIChatbot } from '@/components/chat/AIChatbot';
 import { ThreeDBackground } from '@/components/ui/ThreeDBackground';
+import { MotionProvider } from '@/components/motion/MotionPrimitives';
 import { SITE_URL, DEFAULT_KEYWORDS, SITE_LEGAL_NAME } from '@/lib/site';
 import { RootJsonLd } from '@/components/seo/JsonLd';
 
@@ -88,16 +89,18 @@ export default function RootLayout({
         suppressHydrationWarning
         className="min-h-screen flex flex-col bg-[#09090b] text-slate-100 overflow-x-hidden w-full relative"
       >
-        <RootJsonLd />
-        <ThreeDBackground />
-        <Navbar />
+        <MotionProvider>
+          <RootJsonLd />
+          <ThreeDBackground />
+          <Navbar />
 
-        <main className="flex-1 min-w-0 w-full overflow-x-hidden">
-          {children}
-        </main>
+          <main className="flex-1 min-w-0 w-full overflow-x-hidden">
+            {children}
+          </main>
 
-        <Footer />
-        <AIChatbot />
+          <Footer />
+          <AIChatbot />
+        </MotionProvider>
       </body>
     </html>
   );

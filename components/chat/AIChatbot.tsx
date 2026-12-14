@@ -107,7 +107,7 @@ export function AIChatbot() {
     phone: '',
     email: '',
     company: '',
-    product: 'General Instrument Requirement',
+    product: 'Smart Work Bench Station',
     message: '',
   });
   const [isSubmittingEnquiry, setIsSubmittingEnquiry] = useState(false);
@@ -330,7 +330,7 @@ Subtotal (Ex-Factory): ₹${quoteSubtotal.toLocaleString('en-IN')}
 ${quoteDiscountPercent > 0 ? `Volume Discount (${quoteDiscountPercent}%): -₹${quoteDiscountAmount.toLocaleString('en-IN')}\nTaxable Amount: ₹${quoteTaxable.toLocaleString('en-IN')}\n` : ''}GST @ 18%: ₹${quoteGst.toLocaleString('en-IN')}
 GRAND TOTAL: ₹${quoteTotal.toLocaleString('en-IN')} (INR)
 
-Includes: Standard Manufacturer Warranty & NABL Traceable Calibration Report.
+Includes: Standard Manufacturer Support & Factory Calibration Check.
 Contact: +91 70224 29004 | sales@srtronix.com`;
 
     navigator.clipboard.writeText(textSummary);
@@ -1006,7 +1006,7 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
 
                   <div className="text-[9px] text-slate-400 flex items-center gap-1 pt-0.5">
                     <Info className="w-2.5 h-2.5 text-[#7bb0ed] shrink-0" />
-                    <span>Includes 1–3 yr warranty &amp; NABL calibration. Valid for 30 days.</span>
+                    <span>Estimated pricing — confirm final quote &amp; calibration terms with sales.</span>
                   </div>
 
                   {/* Actions: Copy & WhatsApp */}
@@ -1091,8 +1091,9 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
                     )}
 
                     <div className="space-y-0.5">
-                      <label className="text-[10px] font-medium text-slate-300">Full Name *</label>
+                      <label htmlFor="chat-fullName" className="text-[10px] font-medium text-slate-300">Full Name *</label>
                       <input
+                        id="chat-fullName"
                         type="text"
                         required
                         value={enquiryForm.fullName}
@@ -1104,8 +1105,9 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
 
                     <div className="grid grid-cols-2 gap-2">
                       <div className="space-y-0.5">
-                        <label className="text-[10px] font-medium text-slate-300">Phone / WhatsApp *</label>
+                        <label htmlFor="chat-phone" className="text-[10px] font-medium text-slate-300">Phone / WhatsApp *</label>
                         <input
+                          id="chat-phone"
                           type="tel"
                           required
                           value={enquiryForm.phone}
@@ -1116,8 +1118,9 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
                       </div>
 
                       <div className="space-y-0.5">
-                        <label className="text-[10px] font-medium text-slate-300">Email Address *</label>
+                        <label htmlFor="chat-email" className="text-[10px] font-medium text-slate-300">Email Address *</label>
                         <input
+                          id="chat-email"
                           type="email"
                           required
                           value={enquiryForm.email}
@@ -1129,8 +1132,9 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
                     </div>
 
                     <div className="space-y-0.5">
-                      <label className="text-[10px] font-medium text-slate-300">Company / University / Lab *</label>
+                      <label htmlFor="chat-company" className="text-[10px] font-medium text-slate-300">Company / University / Lab *</label>
                       <input
+                        id="chat-company"
                         type="text"
                         required
                         value={enquiryForm.company}
@@ -1141,8 +1145,9 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
                     </div>
 
                     <div className="space-y-0.5">
-                      <label className="text-[10px] font-medium text-slate-300">Product Interested In</label>
+                      <label htmlFor="chat-product" className="text-[10px] font-medium text-slate-300">Product Interested In</label>
                       <select
+                        id="chat-product"
                         value={enquiryForm.product}
                         onChange={(e) => setEnquiryForm({ ...enquiryForm, product: e.target.value })}
                         className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#4A7EB8]"
@@ -1157,8 +1162,9 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
                     </div>
 
                     <div className="space-y-0.5">
-                      <label className="text-[10px] font-medium text-slate-300">Requirement / Message</label>
+                      <label htmlFor="chat-message" className="text-[10px] font-medium text-slate-300">Requirement / Message</label>
                       <textarea
+                        id="chat-message"
                         rows={2}
                         value={enquiryForm.message}
                         onChange={(e) => setEnquiryForm({ ...enquiryForm, message: e.target.value })}

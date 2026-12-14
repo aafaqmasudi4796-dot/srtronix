@@ -13,9 +13,11 @@ import {
 } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { ContactForm } from '@/components/contact/ContactForm';
+import { WhatsAppIcon } from '@/components/ui/WhatsAppButton';
 import { companyDetails } from '@/data/products';
 import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
 import { SITE_URL } from '@/lib/site';
+import { HeroMotion, ScrollReveal } from '@/components/motion/MotionPrimitives';
 
 export const metadata: Metadata = {
   title: 'Contact SRTRONIX | Quotes, Technical Inquiries & Lab Workbench Orders',
@@ -89,7 +91,7 @@ export default function ContactPage() {
 
         {/* Contact Hero Content - Shifted to Left Side */}
         <Container className="relative z-10">
-          <div className="max-w-2xl sm:max-w-3xl text-left space-y-5 rounded-2xl p-4 sm:p-0 bg-[#09090b]/60 sm:bg-transparent border border-white/5 sm:border-transparent">
+          <HeroMotion className="max-w-2xl sm:max-w-3xl text-left space-y-5 rounded-2xl p-4 sm:p-0 bg-[#09090b]/60 sm:bg-transparent border border-white/5 sm:border-transparent">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0f2a4a]/90 border border-[#4A7EB8]/60 text-[#7bb0ed] text-xs font-semibold uppercase tracking-wider shadow-lg backdrop-blur-md">
               <Sparkles className="w-3.5 h-3.5 text-[#4A7EB8]" />
               <span>DIRECT INSTRUMENTATION DESK</span>
@@ -103,7 +105,7 @@ export default function ContactPage() {
             <p className="text-sm sm:text-base lg:text-lg text-slate-200 leading-relaxed font-normal pt-1 max-w-2xl drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
               Looking for precision test and measurement instruments or customized Smart Work Bench solutions? Our engineering team is ready to help you find the right solution.
             </p>
-          </div>
+          </HeroMotion>
         </Container>
       </section>
 
@@ -113,7 +115,7 @@ export default function ContactPage() {
           {/* 2-Column Layout: Form on Left/Center, Info Cards on Right */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-14 items-start">
             {/* Contact Form Column */}
-            <div className="lg:col-span-7">
+            <ScrollReveal direction="right" className="lg:col-span-7">
               <Suspense
                 fallback={
                   <div className="p-12 text-center text-slate-500 font-mono text-sm border border-slate-800 rounded-2xl bg-slate-900/40">
@@ -123,10 +125,10 @@ export default function ContactPage() {
               >
                 <ContactForm />
               </Suspense>
-            </div>
+            </ScrollReveal>
 
             {/* Contact Details Column */}
-            <div className="lg:col-span-5 space-y-6">
+            <ScrollReveal direction="left" delay={0.08} className="lg:col-span-5 space-y-6">
               {/* Direct Contact Card */}
               <div className="bg-slate-900/60 rounded-2xl border border-slate-800 p-5 sm:p-8 space-y-6 shadow-xl shadow-black/50">
                 <h2 className="text-xl font-bold text-white">
@@ -200,7 +202,38 @@ export default function ContactPage() {
                         </a>
                       </div>
                       <div className="text-xs text-slate-400">
-                        Technical support: {companyDetails.supportEmail}
+                        Technical support:{' '}
+                        <a
+                          href={`mailto:${companyDetails.supportEmail}`}
+                          className="text-[#7bb0ed] hover:text-white transition-colors"
+                        >
+                          {companyDetails.supportEmail}
+                        </a>
+                      </div>
+                    </div>
+                  </li>
+
+                  {/* WhatsApp Desk */}
+                  <li className="flex items-start gap-3.5">
+                    <div className="p-2 rounded-lg bg-emerald-950/60 text-emerald-400 border border-emerald-500/30 shrink-0 mt-0.5">
+                      <WhatsAppIcon className="w-5 h-5 fill-current" />
+                    </div>
+                    <div className="space-y-1">
+                      <div className="text-xs uppercase font-bold text-slate-500 tracking-wider">
+                        Instant WhatsApp Desk
+                      </div>
+                      <div>
+                        <a
+                          href="https://wa.me/917022429004?text=Hello%20SRTRONIX,%20I%20would%20like%20to%20request%20a%20quotation%20or%20technical%20assistance."
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold text-emerald-400 hover:text-emerald-300 transition-colors"
+                        >
+                          Chat on WhatsApp (+91 70224 29004)
+                        </a>
+                      </div>
+                      <div className="text-xs text-slate-400">
+                        Quick instrument inquiries &amp; quotation requests
                       </div>
                     </div>
                   </li>
@@ -235,14 +268,14 @@ export default function ContactPage() {
                   {companyDetails.legalName}
                 </h3>
                 <p className="text-xs text-slate-400 leading-relaxed">
-                  Incorporated under the Ministry of Corporate Affairs (MCA), Government of India. Providing traceable test, measurement, and laboratory instrumentation.
+                  Incorporated under the Ministry of Corporate Affairs (MCA), Government of India. Providing precision test, measurement, and laboratory instrumentation.
                 </p>
                 <div className="pt-2 text-xs text-slate-300 flex items-center gap-2">
                   <ShieldCheck className="w-4 h-4 text-emerald-400 shrink-0" />
                   <span>GST Invoicing Available for Institutions &amp; Companies</span>
                 </div>
               </div>
-            </div>
+            </ScrollReveal>
           </div>
         </Container>
       </section>

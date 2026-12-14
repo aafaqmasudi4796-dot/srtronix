@@ -21,6 +21,10 @@ export interface Product {
   }[];
   features: string[];
   applications?: string[];
+  datasheetUrl?: string;
+  manualUrl?: string;
+  warranty?: string;
+  supportNote?: string;
 }
 
 export type ProductCategory =

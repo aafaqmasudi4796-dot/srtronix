@@ -3,12 +3,13 @@ import { ArrowRight, Phone, Mail, FileText } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { Button } from '@/components/ui/Button';
 import { companyDetails } from '@/data/products';
+import { ScrollReveal } from '@/components/motion/MotionPrimitives';
 
 export function CTASection() {
   return (
     <section className="pt-2 sm:pt-4 md:pt-6 pb-12 sm:pb-16 md:pb-20 bg-[#09090b] relative overflow-hidden">
       <Container>
-        <div className="relative rounded-3xl bg-gradient-to-br from-[#0f2a4a]/70 via-slate-900/90 to-black text-white p-5 sm:p-8 md:p-12 lg:p-16 overflow-hidden border border-[#4A7EB8]/30 shadow-2xl shadow-black">
+        <ScrollReveal className="relative rounded-3xl bg-gradient-to-br from-[#0f2a4a]/70 via-slate-900/90 to-black text-white p-5 sm:p-8 md:p-12 lg:p-16 overflow-hidden border border-[#4A7EB8]/30 shadow-2xl shadow-black">
           {/* Subtle decorative glow accents */}
           <div className="absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 bg-[#4A7EB8]/20 rounded-full blur-3xl pointer-events-none" />
           <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-80 h-80 bg-[#7bb0ed]/15 rounded-full blur-3xl pointer-events-none" />
@@ -60,7 +61,7 @@ export function CTASection() {
               </span>
             </div>
           </div>
-        </div>
+        </ScrollReveal>
       </Container>
     </section>
   );

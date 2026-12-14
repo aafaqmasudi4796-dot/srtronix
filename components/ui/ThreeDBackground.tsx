@@ -24,7 +24,7 @@ export function ThreeDBackground() {
 
       {/* AMBIENT 3D VOLUMETRIC LIGHT CONES */}
       <div className="absolute -top-40 left-1/4 w-[650px] h-[650px] rounded-full bg-gradient-to-br from-[#4A7EB8]/10 via-[#2563eb]/5 to-transparent blur-3xl" />
-      <div className="absolute top-1/3 -right-40 w-[550px] h-[550px] rounded-full bg-gradient-to-bl from-purple-600/8 via-[#4A7EB8]/5 to-transparent blur-3xl" />
+      <div className="absolute top-1/3 -right-40 w-[550px] h-[550px] rounded-full bg-gradient-to-bl from-[#0f2a4a]/25 via-[#4A7EB8]/5 to-transparent blur-3xl" />
       <div className="absolute bottom-1/4 -left-40 w-[500px] h-[500px] rounded-full bg-gradient-to-tr from-cyan-600/6 via-blue-900/5 to-transparent blur-3xl" />
 
       {/* FLOATING 3D SPATIAL PARTICLES */}
@@ -50,7 +50,7 @@ export function ThreeDBackground() {
           opacity: [0.3, 0.7, 0.3],
         }}
         transition={{ duration: 9, repeat: Infinity, ease: 'easeInOut', delay: 2 }}
-        className="absolute bottom-1/3 left-1/3 w-1.5 h-1.5 rounded-full bg-purple-400 shadow-[0_0_10px_#c084fc]"
+        className="absolute bottom-1/3 left-1/3 w-1.5 h-1.5 rounded-full bg-[#4A7EB8] shadow-[0_0_10px_#4A7EB8]"
       />
     </div>
   );

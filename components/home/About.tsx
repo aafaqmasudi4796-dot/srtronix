@@ -53,11 +53,11 @@ const fannedCards: FannedCardItem[] = [
     id: 'power-supply',
     category: 'PRECISION POWER',
     title: 'Linear DC Power Supply',
-    spec: '0–30V / 5A • Ultra-Low Ripple & Noise',
+    spec: '0–30V / 0–6A • 180W Low-Ripple Supply',
     image: '/assets/hero_slide_4_power_supply_uhd.png',
     href: '/products/dc-power-supply-mps-200',
-    accentColor: '#c084fc',
-    tagColor: 'bg-purple-950/90 text-purple-300 border-purple-800/80',
+    accentColor: '#7bb0ed',
+    tagColor: 'bg-[#0f2a4a]/90 text-[#7bb0ed] border-[#4A7EB8]/60',
   },
 ];
 
@@ -110,7 +110,7 @@ export function About() {
       {/* Background Blueprint Dot Grid & Ambient Lighting */}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(#ffffff0a_1px,transparent_1px)] [background-size:28px_28px] opacity-70" />
       <div className="pointer-events-none absolute -top-40 left-1/4 h-[550px] w-[550px] rounded-full bg-[#4A7EB8]/10 blur-[150px]" />
-      <div className="pointer-events-none absolute -bottom-40 right-1/4 h-[550px] w-[550px] rounded-full bg-purple-600/8 blur-[160px]" />
+      <div className="pointer-events-none absolute -bottom-40 right-1/4 h-[550px] w-[550px] rounded-full bg-[#0f2a4a]/30 blur-[160px]" />
 
       <div className="mx-auto max-w-[1440px] px-6 sm:px-10 lg:px-20 relative">
 
@@ -169,16 +169,16 @@ export function About() {
             </p>
 
             <p className="text-sm sm:text-base leading-relaxed text-slate-400">
-              We empower hardware engineering teams, university research laboratories, and industrial testing facilities across India with rugged, ESD-safe, and NABL-traceable measurement gear.
+              We empower hardware engineering teams, university research laboratories, and industrial testing facilities with rugged, ESD-safe, and factory-calibrated measurement gear.
             </p>
 
             {/* HIGH-IMPACT STAT TILES */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 pt-1">
               <div className="p-4 rounded-2xl bg-gradient-to-b from-slate-900/90 to-slate-950/90 border border-slate-800 shadow-lg hover:border-slate-700 transition-all duration-300">
-                <div className="text-2xl sm:text-3xl font-extrabold text-white font-mono tracking-tight">1,200+</div>
+                <div className="text-2xl sm:text-3xl font-extrabold text-white font-mono tracking-tight">11+</div>
                 <div className="text-xs text-slate-400 mt-1 flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
-                  <span>Labs Served</span>
+                  <span>Core Instruments</span>
                 </div>
               </div>
 
@@ -471,7 +471,7 @@ export function About() {
                   <Microscope size={15} />
                 </div>
                 <span className="text-[11px] sm:text-xs font-semibold text-slate-300 whitespace-nowrap">
-                  100% Traceable Cal.
+                  Factory Calibrated
                 </span>
               </div>
 

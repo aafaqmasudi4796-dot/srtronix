@@ -31,7 +31,7 @@ export const DEFAULT_KEYWORDS = [
   'arbitrary waveform generator',
   'power meter',
   'ESD safe laboratory bench',
-  'NABL traceable calibration',
+  'precision calibration test gear',
   'hardware engineering test gear',
   'SRTRONIX',
   'SRTRONIX Instruments',

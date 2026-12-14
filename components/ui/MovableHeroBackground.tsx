@@ -3,7 +3,7 @@
 import React, { useRef, useEffect } from 'react';
 import Image from 'next/image';
 import { motion, useMotionValue, useSpring, useTransform, useScroll } from 'framer-motion';
-import { Eye, Move } from 'lucide-react';
+import { Move } from 'lucide-react';
 
 interface MovableHeroBackgroundProps {
   src: string;

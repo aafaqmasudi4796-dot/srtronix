@@ -6,6 +6,7 @@ import Link from 'next/link';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { Product } from '@/types/product';
 import { Button } from '@/components/ui/Button';
+import { MotionSurface } from '@/components/motion/MotionPrimitives';
 
 interface ProductCardProps {
   product: Product;
@@ -14,8 +15,9 @@ interface ProductCardProps {
 
 export function ProductCard({ product, featured = false }: ProductCardProps) {
   return (
-    <div
-      className={`group relative flex flex-col bg-slate-900/60 rounded-xl border border-slate-800/90 hover:border-[#4A7EB8]/60 hover:shadow-xl hover:shadow-[#4A7EB8]/20 transition-all duration-300 overflow-hidden ${featured ? 'ring-1 ring-[#4A7EB8]/40' : ''
+    <MotionSurface
+      hoverY={-4}
+      className={`group relative flex w-full flex-col bg-slate-900/60 rounded-xl border border-slate-800/90 hover:border-[#4A7EB8]/60 hover:shadow-xl hover:shadow-[#4A7EB8]/20 transition-colors duration-300 overflow-hidden ${featured ? 'ring-1 ring-[#4A7EB8]/40' : ''
         }`}
     >
       {/* Top badges */}
@@ -33,9 +35,10 @@ export function ProductCard({ product, featured = false }: ProductCardProps) {
         </span>
       </div>
 
-      {/* Product Image Area - Full Ultra HD */}
+      {/* Product Image Area */}
       <Link
         href={`/products/${product.slug}`}
+        aria-label={`View details for ${product.name}`}
         className="relative w-full aspect-[4/3] bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950/80 border-b border-slate-800/80 overflow-hidden block"
       >
         <div className="absolute inset-0 flex items-center justify-center p-2.5 sm:p-3">
@@ -84,7 +87,7 @@ export function ProductCard({ product, featured = false }: ProductCardProps) {
         {/* Footer Actions */}
         <div className="mt-auto pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
           <Button
-            href={`/contact?product=${encodeURIComponent(product.name)}`}
+            href={`/contact?product=${encodeURIComponent(product.name)}#inquire`}
             variant="secondary"
             size="sm"
             className="text-xs font-semibold"
@@ -101,6 +104,6 @@ export function ProductCard({ product, featured = false }: ProductCardProps) {
           </Link>
         </div>
       </div>
-    </div>
+    </MotionSurface>
   );
 }

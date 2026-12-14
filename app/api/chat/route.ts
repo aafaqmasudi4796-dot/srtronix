@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { products, productCategories, companyDetails } from '@/data/products';
+import { products, companyDetails } from '@/data/products';
 
 interface Message {
   role: 'user' | 'assistant' | 'system';
@@ -115,12 +115,12 @@ ABOUT SRTRONIX INSTRUMENTS:
 - Operating Hours: 24/7 AI assistance online; Mon–Sat 9:00 AM – 6:30 PM IST domestic sales office.
 - Warranty: 1 to 3 Years comprehensive warranty; 2 years standard on flagship Smart Work Bench Stations.
 - Domestic Dispatch: Ships within 2–4 business days across India via insured logistics. Express air delivery available.
-- Calibration: Factory calibrated; NABL traceable calibration certificate provided upon request.
+- Calibration: Factory tested and calibrated in Bengaluru prior to dispatch.
 - WhatsApp Direct: https://wa.me/917022429004
 
 APPROVED PRODUCT PRICING LIST:
 ${Object.entries(APPROVED_PRICING)
-  .map(([id, info]) => `• ${info.name}: ₹${info.price.toLocaleString('en-IN')} (Ex-factory) + 18% GST (₹${Math.round(info.price * 0.18).toLocaleString('en-IN')}) = Total ₹${Math.round(info.price * 1.18).toLocaleString('en-IN')}`)
+  .map(([, info]) => `• ${info.name}: ₹${info.price.toLocaleString('en-IN')} (Ex-factory) + 18% GST (₹${Math.round(info.price * 0.18).toLocaleString('en-IN')}) = Total ₹${Math.round(info.price * 1.18).toLocaleString('en-IN')}`)
   .join('\n')}
 
 PRODUCT DETAILS & SPECS:
@@ -192,7 +192,7 @@ ${discountPercent > 0 ? `• **Volume Discount (${discountPercent}%):** -₹${di
 ### **Grand Total: ₹${netTotal.toLocaleString('en-IN')} (INR)**
 
 **Inclusions & Commercial Terms:**
-1. **Calibration:** Factory testing & NABL traceable test report included.
+1. **Testing & Calibration:** Factory tested & calibrated prior to dispatch.
 2. **Accessories:** Standard power cords, oscilloscope probes (10:1 / 1:1), Kelvin clips, and documentation.
 3. **Dispatch:** Insured courier delivery across India within 2–4 business days.
 4. **Payment Terms:** 100% advance against Proforma Invoice / Net-30 for approved institutional POs.
