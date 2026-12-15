@@ -522,13 +522,13 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
               transition={{ duration: 0.3 }}
               className={`mb-2.5 ${
                 dockSide === 'right' ? 'mr-1' : 'ml-1'
-              } bg-gradient-to-r from-slate-900 via-[#0f2a4a] to-slate-900 text-white text-xs px-3 py-2 rounded-xl shadow-2xl border border-[#4A7EB8]/50 backdrop-blur-md flex items-center gap-2 cursor-pointer max-w-[240px]`}
+              } bg-[#0E0E12] text-white text-xs px-3 py-2 rounded-2xl shadow-xl border border-white/15 flex items-center gap-2 cursor-pointer max-w-[240px]`}
               onClick={() => setIsOpen(true)}
             >
-              <div className="w-1.5 h-1.5 rounded-full bg-[#7bb0ed] animate-ping shrink-0" />
+              <div className="w-1.5 h-1.5 rounded-full bg-[#FF6B00] animate-ping shrink-0" />
               <div className="flex-1">
-                <span className="font-semibold block text-[10px] text-cyan-300">24/7 AI Technical Assistant</span>
-                <span className="text-[9px] text-slate-300">Side-Docked • Drag along edge</span>
+                <span className="font-semibold block text-[10px] text-[#FF8A33]">24/7 AI Technical Assistant</span>
+                <span className="text-[9px] text-neutral-400">Side-Docked • Drag along edge</span>
               </div>
               <button
                 type="button"
@@ -536,7 +536,7 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
                   e.stopPropagation();
                   setShowTooltip(false);
                 }}
-                className="text-slate-400 hover:text-white p-0.5 ml-0.5"
+                className="text-neutral-400 hover:text-white p-0.5 ml-0.5"
                 aria-label="Dismiss tooltip"
               >
                 <X className="w-3 h-3" />
@@ -545,23 +545,23 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
           )}
         </AnimatePresence>
 
-        {/* Circular Launch Toggle Button - Compact Sleek 48px */}
+        {/* Circular Launch Toggle Button - Compact Sleek 48px (Black + Nuvio Orange) */}
         <motion.button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
           aria-label={isOpen ? 'Close AI Assistant' : 'Open AI Assistant'}
-          className="relative group flex items-center justify-center w-12 h-12 rounded-full bg-gradient-to-br from-[#4A7EB8] via-[#2563eb] to-[#0f2a4a] text-white shadow-xl shadow-blue-950/70 border-2 border-[#7bb0ed]/60 hover:border-white transition-all cursor-pointer"
+          className="relative group flex items-center justify-center w-12 h-12 rounded-full bg-black text-white shadow-xl shadow-black/70 border-2 border-[#FF6B00] hover:bg-[#FF6B00] transition-all cursor-pointer"
         >
           {/* Drag Indicator Tooltip on Hover */}
-          <div className="absolute -top-7 bg-slate-900/90 text-slate-300 text-[10px] px-2 py-0.5 rounded-full border border-white/10 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 pointer-events-none whitespace-nowrap shadow-md">
-            <Move className="w-2.5 h-2.5 text-[#7bb0ed]" />
+          <div className="absolute -top-7 bg-[#0E0E12] text-white text-[10px] px-2.5 py-0.5 rounded-full border border-white/15 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 pointer-events-none whitespace-nowrap shadow-md">
+            <Move className="w-2.5 h-2.5 text-[#FF8A33]" />
             <span>Drag edge</span>
           </div>
 
           {/* Subtle Outer Radar Ping */}
-          <span className="absolute -inset-1 rounded-full bg-[#4A7EB8]/30 blur-xs animate-pulse pointer-events-none" />
+          <span className="absolute -inset-1 rounded-full bg-[#FF6B00]/25 blur-xs animate-pulse pointer-events-none" />
 
           <AnimatePresence mode="wait">
             {isOpen ? (
@@ -615,27 +615,25 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
               dockSide === 'right'
                 ? 'right-3 sm:right-5 left-3 sm:left-auto'
                 : 'left-3 sm:left-5 right-3 sm:right-auto'
-            } z-50 w-[calc(100vw-1.5rem)] sm:w-[370px] h-[510px] max-h-[82dvh] flex flex-col rounded-2xl overflow-hidden border border-[#4A7EB8]/40 bg-[#090e17]/95 backdrop-blur-2xl shadow-2xl shadow-black/90 text-slate-200`}
+            } z-50 w-[calc(100vw-1.5rem)] sm:w-[370px] h-[510px] max-h-[82dvh] flex flex-col rounded-3xl overflow-hidden border border-white/15 bg-[#0A0A0E]/98 backdrop-blur-2xl shadow-2xl shadow-black text-slate-200`}
           >
             {/* CHAT HEADER - DRAGGABLE BAR */}
             <div
               onPointerDown={(e) => {
-                // Ignore drag if clicking on buttons or links
                 if ((e.target as HTMLElement).closest('button, a, select, input, textarea')) return;
                 dragControls.start(e);
               }}
-              className="px-3.5 py-2.5 bg-gradient-to-r from-[#0f2a4a] via-[#16385e] to-[#0f2a4a] border-b border-[#4A7EB8]/40 flex items-center justify-between shrink-0 cursor-grab active:cursor-grabbing select-none"
+              className="px-3.5 py-2.5 bg-gradient-to-r from-[#111827] via-[#0B1938] to-[#111827] border-b border-white/10 flex items-center justify-between shrink-0 cursor-grab active:cursor-grabbing select-none"
               title="Click and drag header to move up/down or snap to opposite side"
             >
               <div className="flex items-center gap-2">
-                {/* Grip Handle */}
                 <div className="flex items-center justify-center p-0.5 rounded text-slate-400 hover:text-white transition-colors cursor-grab" title="Drag to move along side or switch sides">
                   <GripVertical className="w-3.5 h-3.5 text-slate-400/80" />
                 </div>
 
-                <div className="relative flex items-center justify-center px-2 h-7 rounded-lg bg-gradient-to-br from-[#4A7EB8] to-[#2563eb] border border-white/20 shadow-md">
+                <div className="relative flex items-center justify-center px-2 h-7 rounded-lg bg-[#FF6B00] shadow-md">
                   <span className="text-[10px] font-black uppercase text-white font-mono tracking-wider">Ask</span>
-                  <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 border border-slate-900" />
+                  <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 border border-[#111827]" />
                 </div>
                 <div>
                   <div className="flex items-center gap-1.5">
@@ -718,9 +716,9 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
               <button
                 type="button"
                 onClick={() => setActiveTab('chat')}
-                className={`flex-1 py-1 px-1.5 rounded-md flex items-center justify-center gap-1.5 transition-all ${
+                className={`flex-1 py-1 px-1.5 rounded-full flex items-center justify-center gap-1.5 transition-all ${
                   activeTab === 'chat'
-                    ? 'bg-[#4A7EB8] text-white shadow-xs font-semibold'
+                    ? 'bg-[#FF6B00] text-white shadow-xs font-semibold'
                     : 'text-slate-400 hover:text-white hover:bg-slate-900'
                 }`}
               >
@@ -731,9 +729,9 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
               <button
                 type="button"
                 onClick={() => setActiveTab('quotation')}
-                className={`flex-1 py-1 px-1.5 rounded-md flex items-center justify-center gap-1.5 transition-all ${
+                className={`flex-1 py-1 px-1.5 rounded-full flex items-center justify-center gap-1.5 transition-all ${
                   activeTab === 'quotation'
-                    ? 'bg-[#4A7EB8] text-white shadow-xs font-semibold'
+                    ? 'bg-[#FF6B00] text-white shadow-xs font-semibold'
                     : 'text-slate-400 hover:text-white hover:bg-slate-900'
                 }`}
               >
@@ -744,9 +742,9 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
               <button
                 type="button"
                 onClick={() => setActiveTab('enquiry')}
-                className={`flex-1 py-1 px-1.5 rounded-md flex items-center justify-center gap-1.5 transition-all ${
+                className={`flex-1 py-1 px-1.5 rounded-full flex items-center justify-center gap-1.5 transition-all ${
                   activeTab === 'enquiry'
-                    ? 'bg-[#4A7EB8] text-white shadow-xs font-semibold'
+                    ? 'bg-[#FF6B00] text-white shadow-xs font-semibold'
                     : 'text-slate-400 hover:text-white hover:bg-slate-900'
                 }`}
               >
@@ -860,7 +858,7 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
                       type="submit"
                       disabled={!inputValue.trim() || isLoading}
                       aria-label="Send message"
-                      className="flex items-center justify-center w-8 h-8 rounded-lg bg-[#4A7EB8] hover:bg-[#3b6ea4] text-white disabled:opacity-40 disabled:hover:bg-[#4A7EB8] transition-all cursor-pointer shrink-0"
+                      className="flex items-center justify-center w-8 h-8 rounded-full bg-[#FF6B00] hover:bg-[#E55D00] text-white disabled:opacity-40 transition-all cursor-pointer shrink-0"
                     >
                       <Send className="w-3.5 h-3.5" />
                     </button>

@@ -2,10 +2,9 @@
 
 import React from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { ArrowRight, ShieldCheck, Cog, Factory } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
-import { Button } from '@/components/ui/Button';
-import { ThreeDCard, ThreeDLayer } from '@/components/ui/ThreeDCard';
 import {
   ScrollReveal,
   StaggerGroup,
@@ -13,99 +12,137 @@ import {
   MotionSurface,
 } from '@/components/motion/MotionPrimitives';
 
+const SPOTLIGHT_SPECS = [
+  { value: '0.05%', label: 'Tolerance' },
+  { value: '100%', label: 'India Built' },
+  { value: 'M.S.', label: 'Steel Body' },
+  { value: 'SCPI', label: 'Automation' },
+];
+
 export function EngineeredIndiaSection() {
   return (
-    <section className="py-12 sm:py-16 md:py-20 bg-slate-950/80 border-b border-slate-800 relative overflow-hidden [perspective:1200px]">
+    <section className="py-12 sm:py-16 md:py-20 bg-black border-b border-white/10 overflow-hidden">
       <Container>
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-12 lg:gap-16 items-center">
-          {/* Visual Showcase Left - 3D Perspective Card */}
-          <ScrollReveal direction="right" className="lg:col-span-5 order-2 lg:order-1">
-            <ThreeDCard
-              maxTilt={16}
-              depth={1.04}
-              glowColor="rgba(74, 126, 184, 0.5)"
-              className="relative rounded-2xl overflow-hidden bg-slate-900/80 border border-slate-800 shadow-2xl p-4 sm:p-6"
-            >
-              {/* 3D Elevated Image */}
-              <ThreeDLayer depth={45}>
-                <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-slate-950 border border-slate-800/80 shadow-2xl">
+        {/* NUVIO DARK SPOTLIGHT COLLECTION BANNER */}
+        <ScrollReveal className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#060B24] via-[#0B1638] to-[#081029] border border-white/10 text-white p-6 sm:p-10 lg:p-12 shadow-2xl shadow-black">
+          {/* Ambient Glows */}
+          <div className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#FF6B00]/20 blur-[110px]" />
+          <div className="pointer-events-none absolute -bottom-24 left-1/4 w-96 h-96 rounded-full bg-[#2563EB]/25 blur-[120px]" />
+
+          <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+            {/* Editorial Content Left */}
+            <div className="lg:col-span-6 space-y-6">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 text-amber-200 text-xs font-semibold tracking-wider uppercase border border-white/15">
+                <Factory className="w-3.5 h-3.5 text-[#FF8A33]" />
+                <span>National Engineering Pride</span>
+              </div>
+
+              <h2 className="text-2xl xs:text-3xl sm:text-4xl lg:text-[44px] font-extrabold tracking-tight text-white leading-[1.15]">
+                Proudly{' '}
+                <span className="inline-block -rotate-2 rounded-xl bg-[#FF6B00] px-3 py-0.5 text-white shadow-md">
+                  Engineered
+                </span>{' '}
+                &amp; Assembled in India
+              </h2>
+
+              <p className="text-sm sm:text-base text-slate-300 leading-relaxed font-normal">
+                Every SRTRONIX instrument is designed, engineered, and assembled in India with meticulous attention to detail, using high-quality components and modern craftsmanship for absolute laboratory accuracy.
+              </p>
+
+              {/* Signature Nuvio White Pill CTA */}
+              <div className="pt-1">
+                <Link
+                  href="/about"
+                  className="group inline-flex items-center gap-3 rounded-full bg-white pl-5 pr-1.5 py-1.5 text-xs sm:text-sm font-bold text-[#111827] shadow-lg transition-all hover:bg-[#FAF8F5] hover:-translate-y-0.5"
+                >
+                  <span>DISCOVER MORE</span>
+                  <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FF6B00] text-white transition-transform group-hover:translate-x-0.5">
+                    <ArrowRight className="w-4 h-4" />
+                  </span>
+                </Link>
+              </div>
+
+              {/* 4 Nuvio Translucent Metric Boxes */}
+              <div className="rounded-2xl border border-white/15 bg-white/5 p-4 backdrop-blur-md">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-3">
+                  Bengaluru Manufacturing Benchmarks
+                </div>
+                <div className="grid grid-cols-4 gap-2 sm:gap-3 text-center">
+                  {SPOTLIGHT_SPECS.map((item) => (
+                    <div
+                      key={item.label}
+                      className="rounded-xl border border-white/10 bg-black/25 px-2 py-2.5"
+                    >
+                      <div className="text-sm sm:text-lg font-extrabold text-white">
+                        {item.value}
+                      </div>
+                      <div className="text-[10px] sm:text-xs text-slate-400 mt-0.5">
+                        {item.label}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Visual Showcase Right */}
+            <div className="lg:col-span-6">
+              <div className="relative rounded-2xl overflow-hidden bg-slate-950/60 border border-white/15 p-3 sm:p-4 shadow-2xl">
+                <div className="relative aspect-[4/3] rounded-xl overflow-hidden bg-slate-950">
                   <Image
                     src="/assets/digital_oscilloscope_in_use.jpg"
                     alt="SRTRONIX Engineered and Assembled in India - Laboratory Instrumentation"
                     fill
                     quality={100}
                     unoptimized={true}
-                    sizes="(max-width: 768px) 100vw, 40vw"
-                    className="object-cover object-center group-hover:scale-105 transition-transform duration-500"
+                    sizes="(max-width: 768px) 100vw, 50vw"
+                    className="object-cover object-center"
                   />
-                  {/* Holographic sweep */}
-                  <div className="absolute inset-0 bg-gradient-to-tr from-transparent via-white/10 to-transparent pointer-events-none" />
                 </div>
-              </ThreeDLayer>
+                <div className="mt-3 pt-3 border-t border-white/10 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300 px-1">
+                  <div className="flex items-center gap-2">
+                    <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                    <span className="font-semibold text-white">Direct From Indian Assembly</span>
+                  </div>
+                  <span className="font-mono text-amber-200 bg-white/10 px-2.5 py-0.5 rounded-full border border-white/15 text-[11px]">
+                    Factory Calibrated &amp; Tested
+                  </span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </ScrollReveal>
 
-              {/* 3D Elevated Quality Seal */}
-              <ThreeDLayer depth={60} className="mt-5 pt-4 border-t border-slate-800 flex items-center justify-between text-xs text-slate-400">
-                <div className="flex items-center gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shadow-[0_0_8px_#34d399]" />
-                  <span className="font-semibold text-slate-200">Direct From Indian Assembly</span>
-                </div>
-                <span className="font-mono text-[#7bb0ed] font-medium bg-[#0f2a4a] px-2 py-0.5 rounded border border-[#4A7EB8]/40">
-                  Factory Calibrated &amp; Tested
+        {/* BOTTOM DARK CAPABILITY STRIP */}
+        <StaggerGroup className="grid grid-cols-1 md:grid-cols-2 gap-5 mt-6">
+          <StaggerItem>
+            <MotionSurface className="h-full p-5 sm:p-6 rounded-2xl bg-[#0E0E12] border border-white/10 hover:border-[#FF6B00]/50 transition-colors">
+              <div className="flex items-center gap-2.5 text-white font-bold text-sm sm:text-base mb-1.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FF6B00]/15 text-[#FF8A33]">
+                  <Cog className="w-4 h-4" />
                 </span>
-              </ThreeDLayer>
-            </ThreeDCard>
-          </ScrollReveal>
+                <span>Robust Mechanical Fabrication</span>
+              </div>
+              <p className="text-xs sm:text-sm text-neutral-400 leading-relaxed">
+                Heavy-duty mild steel enclosures treated with electrostatic powder coating for lifetime laboratory resilience.
+              </p>
+            </MotionSurface>
+          </StaggerItem>
 
-          {/* Editorial Content Right */}
-          <ScrollReveal direction="left" className="lg:col-span-7 order-1 lg:order-2 space-y-6">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#0f2a4a]/70 text-[#7bb0ed] text-xs font-semibold tracking-wider uppercase border border-[#4A7EB8]/40 shadow-md">
-              <Factory className="w-3.5 h-3.5 text-[#4A7EB8]" />
-              <span>National Engineering Pride</span>
-            </div>
-
-            <h2 className="text-2xl xs:text-3xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-white leading-[1.15]">
-              PROUDLY ENGINEERED &amp; ASSEMBLED IN INDIA
-            </h2>
-
-            <p className="text-sm sm:text-base lg:text-lg text-slate-400 leading-relaxed font-normal">
-              Every SRTRONIX instrument is designed, engineered, and assembled in India with meticulous attention to detail, using high-quality components and modern craftsmanship. We focus on creating elegant, durable, and reliable lab workbench gear that brings absolute accuracy to engineers and institutions across India.
-            </p>
-
-            {/* Core Values 3D grid */}
-            <StaggerGroup className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2">
-              <StaggerItem>
-                <MotionSurface className="p-4 h-full rounded-xl bg-slate-900/60 border border-slate-800 hover:border-[#4A7EB8]/50 transition-colors shadow-lg">
-                  <div className="flex items-center gap-2.5 text-white font-semibold text-sm mb-1">
-                    <Cog className="w-4 h-4 text-[#4A7EB8]" />
-                    <span>Robust Mechanical Fabrication</span>
-                  </div>
-                  <p className="text-xs text-slate-400 leading-normal">
-                    Heavy-duty mild steel enclosures treated with electrostatic powder coating for lifetime laboratory resilience.
-                  </p>
-                </MotionSurface>
-              </StaggerItem>
-
-              <StaggerItem>
-                <MotionSurface className="p-4 h-full rounded-xl bg-slate-900/60 border border-slate-800 hover:border-[#4A7EB8]/50 transition-colors shadow-lg">
-                  <div className="flex items-center gap-2.5 text-white font-semibold text-sm mb-1">
-                    <ShieldCheck className="w-4 h-4 text-[#4A7EB8]" />
-                    <span>Direct Technical Backing</span>
-                  </div>
-                  <p className="text-xs text-slate-400 leading-normal">
-                    Local engineering support, domestic spare parts availability, and institutional calibration warranty.
-                  </p>
-                </MotionSurface>
-              </StaggerItem>
-            </StaggerGroup>
-
-            <div className="pt-2">
-              <Button href="/about" size="lg" className="font-semibold w-full sm:w-auto justify-center shadow-lg">
-                <span>DISCOVER MORE</span>
-                <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
-            </div>
-          </ScrollReveal>
-        </div>
+          <StaggerItem>
+            <MotionSurface className="h-full p-5 sm:p-6 rounded-2xl bg-[#0E0E12] border border-white/10 hover:border-[#FF6B00]/50 transition-colors">
+              <div className="flex items-center gap-2.5 text-white font-bold text-sm sm:text-base mb-1.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-[#FF6B00]/15 text-[#FF8A33]">
+                  <ShieldCheck className="w-4 h-4" />
+                </span>
+                <span>Direct Technical Backing</span>
+              </div>
+              <p className="text-xs sm:text-sm text-neutral-400 leading-relaxed">
+                Local engineering support, domestic spare parts availability, and institutional calibration warranty.
+              </p>
+            </MotionSurface>
+          </StaggerItem>
+        </StaggerGroup>
       </Container>
     </section>
   );

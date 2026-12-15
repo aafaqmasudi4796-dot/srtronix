@@ -33,7 +33,7 @@ export function MobileMenu({ isOpen, onClose, navLinks }: MobileMenuProps) {
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
             onClick={onClose}
-            className="fixed inset-0 z-40 bg-black/70 backdrop-blur-xs md:hidden"
+            className="fixed inset-0 z-40 bg-black/75 backdrop-blur-xs md:hidden"
           />
 
           {/* Slide-down panel */}
@@ -42,7 +42,7 @@ export function MobileMenu({ isOpen, onClose, navLinks }: MobileMenuProps) {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -16 }}
             transition={{ duration: 0.25, ease: 'easeOut' }}
-            className="fixed inset-x-0 top-[53px] sm:top-[61px] z-50 bg-black border-b border-white shadow-2xl md:hidden"
+            className="fixed inset-x-0 top-[53px] sm:top-[61px] z-50 bg-black border-b border-white/15 shadow-2xl md:hidden text-white"
           >
             <div className="px-4 py-5 sm:px-6 sm:py-6 space-y-4 max-h-[calc(100dvh-4.5rem)] overflow-y-auto">
               <nav className="flex flex-col space-y-1">
@@ -57,39 +57,35 @@ export function MobileMenu({ isOpen, onClose, navLinks }: MobileMenuProps) {
                     return (
                       <div key={link.name} className="flex flex-col">
                         <div
-                          className={`relative flex items-center justify-between px-4 py-3 rounded-lg text-base font-medium transition-all duration-300 ${
+                          className={`relative flex items-center justify-between px-4 py-3 rounded-2xl text-base font-medium transition-all duration-300 ${
                             isActive
-                              ? 'bg-gradient-to-r from-[#0f2a4a] to-[#16385e]/80 text-white font-semibold border border-[#7bb0ed]/40 shadow-lg shadow-[#0f2a4a]/50'
-                              : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+                              ? 'bg-[#FF6B00] text-white font-semibold shadow-sm'
+                              : 'text-neutral-300 hover:bg-[#141418] hover:text-white'
                           }`}
                         >
                           <Link href={link.href} onClick={onClose} className="flex-1 flex items-center gap-2">
                             <span>{link.name}</span>
-                            {isActive && (
-                              <span className="w-1.5 h-1.5 rounded-full bg-[#7bb0ed] shadow-[0_0_6px_#7bb0ed]" />
-                            )}
                           </Link>
                           <button
                             type="button"
                             onClick={() => toggleExpand('products')}
-                            className="p-1 rounded text-slate-400 hover:text-white"
+                            className={`p-1 rounded ${isActive ? 'text-white' : 'text-neutral-400 hover:text-white'}`}
                             aria-label="Toggle products"
                           >
                             <ChevronDown
                               className={`w-4 h-4 transition-transform duration-200 ${
-                                isExpanded ? 'rotate-180 text-[#7bb0ed]' : ''
+                                isExpanded ? 'rotate-180' : ''
                               }`}
                             />
                           </button>
                         </div>
 
-                        {/* Collapsible products list */}
                         {isExpanded && (
-                          <div className="pl-4 pr-1 py-2 space-y-1.5 my-1 border-l-2 border-[#4A7EB8]/60 ml-3">
+                          <div className="pl-4 pr-1 py-2 space-y-1.5 my-1 border-l-2 border-[#FF6B00]/50 ml-3">
                             <Link
                               href="/products"
                               onClick={onClose}
-                              className="block py-1 text-xs font-bold text-[#7bb0ed] uppercase tracking-wider"
+                              className="block py-1 text-xs font-bold text-[#FF8A33] uppercase tracking-wider"
                             >
                               Explore All Products →
                             </Link>
@@ -98,9 +94,9 @@ export function MobileMenu({ isOpen, onClose, navLinks }: MobileMenuProps) {
                                 key={p.id}
                                 href={`/products/${p.slug}`}
                                 onClick={onClose}
-                                className="flex items-center gap-2 py-1.5 text-xs text-slate-300 hover:text-[#7bb0ed]"
+                                className="flex items-center gap-2 py-1.5 text-xs text-neutral-300 hover:text-[#FF8A33]"
                               >
-                                <div className="relative w-5 h-5 rounded bg-slate-900 shrink-0">
+                                <div className="relative w-5 h-5 rounded bg-[#141418] border border-white/10 shrink-0">
                                   <Image
                                     src={p.image}
                                     alt={p.name}
@@ -123,15 +119,15 @@ export function MobileMenu({ isOpen, onClose, navLinks }: MobileMenuProps) {
                       key={link.name}
                       href={link.href}
                       onClick={onClose}
-                      className={`relative flex items-center justify-between px-4 py-3 rounded-lg text-base font-medium transition-all duration-300 ${
+                      className={`relative flex items-center justify-between px-4 py-3 rounded-2xl text-base font-medium transition-all duration-300 ${
                         isActive
-                          ? 'bg-gradient-to-r from-[#0f2a4a] to-[#16385e]/80 text-white font-semibold border border-[#7bb0ed]/40 shadow-lg shadow-[#0f2a4a]/50'
-                          : 'text-slate-300 hover:bg-slate-900 hover:text-white'
+                          ? 'bg-[#FF6B00] text-white font-semibold shadow-sm'
+                          : 'text-neutral-300 hover:bg-[#141418] hover:text-white'
                       }`}
                     >
                       <span>{link.name}</span>
                       {isActive && (
-                        <span className="w-2 h-2 rounded-full bg-[#7bb0ed] shadow-[0_0_8px_#7bb0ed]" />
+                        <span className="w-2 h-2 rounded-full bg-white" />
                       )}
                     </Link>
                   );
@@ -144,7 +140,7 @@ export function MobileMenu({ isOpen, onClose, navLinks }: MobileMenuProps) {
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={onClose}
-                  className="flex items-center justify-center gap-2 w-full px-5 py-3 rounded-lg bg-emerald-600 text-white font-medium hover:bg-emerald-500 transition-colors shadow-md shadow-emerald-950/40"
+                  className="flex items-center justify-center gap-2 w-full px-5 py-3 rounded-full bg-emerald-600 text-white font-medium hover:bg-emerald-500 transition-colors shadow-sm"
                 >
                   <span className="font-semibold">Chat on WhatsApp (+91 70224 29004)</span>
                 </a>
@@ -161,29 +157,28 @@ export function MobileMenu({ isOpen, onClose, navLinks }: MobileMenuProps) {
                       }, 100);
                     }
                   }}
-                  className="flex items-center justify-center gap-2 w-full px-5 py-3 rounded-lg bg-gradient-to-r from-[#2563eb] via-[#4A7EB8] to-[#1d4ed8] border border-[#7bb0ed]/50 text-white font-bold hover:brightness-110 transition-all shadow-md shadow-blue-950/40"
+                  className="flex items-center justify-center gap-2 w-full px-5 py-3 rounded-full bg-white text-black font-bold hover:bg-neutral-200 transition-all shadow-sm"
                 >
                   <span>Inquire / Contact Us</span>
-                  <ArrowRight className="w-4 h-4 text-sky-200" />
+                  <ArrowRight className="w-4 h-4 text-[#FF6B00]" />
                 </Link>
               </div>
 
-              {/* Quick Contact Info */}
-              <div className="pt-4 border-t border-slate-800/80 space-y-2 text-xs text-slate-400">
+              <div className="pt-4 border-t border-white/10 space-y-2 text-xs text-neutral-400">
                 <div className="flex items-center gap-2">
-                  <Phone className="w-3.5 h-3.5 text-[#7bb0ed] shrink-0" />
-                  <a href={`tel:${companyDetails.phone}`} className="hover:text-[#7bb0ed]">
+                  <Phone className="w-3.5 h-3.5 text-[#FF8A33] shrink-0" />
+                  <a href={`tel:${companyDetails.phone}`} className="hover:text-[#FF8A33]">
                     {companyDetails.phone}
                   </a>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Mail className="w-3.5 h-3.5 text-[#7bb0ed] shrink-0" />
-                  <a href={`mailto:${companyDetails.email}`} className="hover:text-[#7bb0ed]">
+                  <Mail className="w-3.5 h-3.5 text-[#FF8A33] shrink-0" />
+                  <a href={`mailto:${companyDetails.email}`} className="hover:text-[#FF8A33]">
                     {companyDetails.email}
                   </a>
                 </div>
                 <div className="flex items-start gap-2">
-                  <MapPin className="w-3.5 h-3.5 text-[#7bb0ed] shrink-0 mt-0.5" />
+                  <MapPin className="w-3.5 h-3.5 text-[#FF8A33] shrink-0 mt-0.5" />
                   <span>{companyDetails.address}</span>
                 </div>
               </div>

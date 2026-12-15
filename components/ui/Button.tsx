@@ -33,17 +33,17 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(
     ref
   ) => {
     const baseStyles =
-      'inline-flex items-center justify-center font-medium rounded-lg transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#7bb0ed] focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:opacity-50 disabled:pointer-events-none cursor-pointer';
+      'inline-flex items-center justify-center font-medium rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#FF6B00] focus-visible:ring-offset-2 focus-visible:ring-offset-black disabled:opacity-50 disabled:pointer-events-none cursor-pointer';
 
     const variants = {
       primary:
-        'bg-[#4A7EB8] hover:bg-[#3d6ea4] text-white shadow-sm shadow-[#4A7EB8]/25 hover:shadow-md hover:shadow-[#4A7EB8]/35',
+        'bg-[#FF6B00] hover:bg-[#E55D00] text-white shadow-sm shadow-[#FF6B00]/25 hover:shadow-md hover:shadow-[#FF6B00]/30',
       secondary:
-        'bg-[#0f2a4a]/90 hover:bg-[#173b64] text-[#9ec5f5] border border-[#4A7EB8]/50 hover:border-[#7bb0ed]/70',
+        'bg-white hover:bg-neutral-200 text-black border border-white shadow-sm',
       outline:
-        'bg-slate-900/90 hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 hover:border-[#4A7EB8]/70',
+        'bg-[#0E0E12] hover:bg-[#18181F] text-white hover:text-[#FF8A33] border border-white/15 hover:border-[#FF6B00]',
       ghost:
-        'text-slate-300 hover:text-white hover:bg-slate-800/60',
+        'text-neutral-300 hover:text-white hover:bg-white/10',
     };
 
     const sizes = {

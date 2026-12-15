@@ -34,16 +34,16 @@ export function ProductsMegaMenu({
       exit={{ opacity: 0, y: 8, scale: 0.98 }}
       transition={{ duration: 0.18, ease: 'easeOut' }}
       className="absolute top-full left-1/2 -translate-x-1/2 mt-2.5
-        z-50 w-[92vw] max-w-5xl overflow-hidden rounded-2xl
-        border border-[#4A7EB8]/30 bg-[#090a0f]/[98%] p-4 sm:p-5
-        text-white shadow-2xl shadow-black/90 backdrop-blur-2xl"
+        z-50 w-[92vw] max-w-5xl overflow-hidden rounded-3xl
+        border border-white/15 bg-[#0B0B0F] p-4 sm:p-5
+        text-white shadow-2xl shadow-black/90"
     >
       {/* Top Header */}
       <div className="mb-3.5 flex flex-col gap-2 border-b border-white/10 pb-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#7bb0ed]">
-            <Sparkles className="h-3.5 w-3.5 text-[#4A7EB8]" />
-            <span>Explore SR TRONIX Instruments</span>
+          <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#FF8A33]">
+            <Sparkles className="h-3.5 w-3.5 text-[#FF6B00]" />
+            <span>Explore SRTRONIX Instruments</span>
           </div>
 
           <p className="mt-0.5 text-[11px] text-neutral-400">
@@ -54,7 +54,7 @@ export function ProductsMegaMenu({
         <Link
           href="/products"
           onClick={onClose}
-          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#7bb0ed] transition-colors hover:text-white"
+          className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#FF8A33] transition-colors hover:text-white"
         >
           <span>Open Full Catalog</span>
           <ArrowRight className="h-3.5 w-3.5" />
@@ -70,7 +70,7 @@ export function ProductsMegaMenu({
             <span className="hidden sm:inline">Category / Key Specification</span>
           </div>
 
-          <div className="max-h-[360px] space-y-1 overflow-y-auto pr-1 scrollbar-thin scrollbar-thumb-neutral-800">
+          <div className="max-h-[360px] space-y-1 overflow-y-auto pr-1">
             {products.map((product) => {
               const isSelected = hoveredProduct.id === product.id;
 
@@ -81,23 +81,22 @@ export function ProductsMegaMenu({
                   onClick={onClose}
                   onMouseEnter={() => setHoveredProduct(product)}
                   onFocus={() => setHoveredProduct(product)}
-                  className={`group relative flex items-center justify-between gap-2.5 overflow-hidden rounded-xl border px-2.5 py-1.5 transition-all duration-150 ${isSelected
-                    ? 'border-[#4A7EB8]/60 bg-[#4A7EB8]/15 text-white shadow-md shadow-[#4A7EB8]/20'
-                    : 'border-white/[0.06] bg-white/[0.02] text-neutral-300 hover:border-[#4A7EB8]/30 hover:bg-[#4A7EB8]/[0.05]'
-                    }`}
+                  className={`group relative flex items-center justify-between gap-2.5 overflow-hidden rounded-xl border px-2.5 py-1.5 transition-all duration-150 ${
+                    isSelected
+                      ? 'border-[#FF6B00]/50 bg-[#FF6B00]/15 text-white'
+                      : 'border-white/[0.05] bg-[#121217] text-neutral-300 hover:border-white/15 hover:bg-[#191920]'
+                  }`}
                 >
-                  {/* Active Product Indicator */}
                   {isSelected && (
                     <motion.div
                       layoutId="active-product-indicator"
-                      className="absolute left-0 top-0 h-full w-[3px] rounded-full bg-[#4A7EB8]"
+                      className="absolute left-0 top-0 h-full w-[3px] rounded-full bg-[#FF6B00]"
                       transition={{ duration: 0.18 }}
                     />
                   )}
 
-                  {/* Product Name and Thumbnail */}
                   <div className="flex min-w-0 items-center gap-2.5">
-                    <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-black/50 p-1">
+                    <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-white/10 bg-black p-1">
                       <Image
                         src={product.image}
                         alt={product.name}
@@ -109,10 +108,9 @@ export function ProductsMegaMenu({
 
                     <div className="min-w-0">
                       <div
-                        className={`truncate text-xs font-semibold transition-colors ${isSelected
-                          ? 'text-[#7bb0ed]'
-                          : 'group-hover:text-white'
-                          }`}
+                        className={`truncate text-xs font-semibold transition-colors ${
+                          isSelected ? 'text-[#FF8A33]' : 'group-hover:text-white'
+                        }`}
                       >
                         {product.name}
                       </div>
@@ -123,9 +121,8 @@ export function ProductsMegaMenu({
                     </div>
                   </div>
 
-                  {/* Category and Specification */}
                   <div className="hidden shrink-0 items-center gap-2 sm:flex">
-                    <span className="rounded-md border border-white/10 bg-white/[0.04] px-2 py-0.5 text-[9.5px] font-medium text-neutral-400">
+                    <span className="rounded-full border border-white/10 bg-black/60 px-2.5 py-0.5 text-[9.5px] font-medium text-neutral-400">
                       {product.category}
                     </span>
 
@@ -134,10 +131,11 @@ export function ProductsMegaMenu({
                     </span>
 
                     <ChevronRight
-                      className={`h-3.5 w-3.5 transition-all duration-200 ${isSelected
-                        ? 'translate-x-0.5 text-[#7bb0ed]'
-                        : 'text-neutral-600 group-hover:text-neutral-300'
-                        }`}
+                      className={`h-3.5 w-3.5 transition-all duration-200 ${
+                        isSelected
+                          ? 'translate-x-0.5 text-[#FF8A33]'
+                          : 'text-neutral-600 group-hover:text-white'
+                      }`}
                     />
                   </div>
                 </Link>
@@ -155,26 +153,24 @@ export function ProductsMegaMenu({
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -4, scale: 0.99 }}
               transition={{ duration: 0.18, ease: 'easeOut' }}
-              className="flex h-full flex-col justify-between rounded-xl border border-[#4A7EB8]/30 bg-gradient-to-br from-neutral-900/90 via-[#0a121e]/90 to-black p-3.5 sm:p-4 shadow-xl shadow-black/60"
+              className="flex h-full flex-col justify-between rounded-2xl border border-white/10 bg-[#121217] p-3.5 sm:p-4 shadow-xl"
             >
               <div>
-                {/* Product Badge */}
                 <div className="mb-2 flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#4A7EB8]/40 bg-[#0f2a4a] px-2.5 py-0.5 text-[10px] font-semibold text-[#7bb0ed]">
-                    <Sparkles className="h-3 w-3 text-[#4A7EB8]" />
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#FF6B00]/35 bg-[#FF6B00]/15 px-2.5 py-0.5 text-[10px] font-semibold text-[#FF8A33]">
+                    <Sparkles className="h-3 w-3 text-[#FF6B00]" />
                     {hoveredProduct.badge || hoveredProduct.category}
                   </span>
 
                   <span className="text-[9px] font-mono tracking-wider text-neutral-500">
-                    SR TRONIX
+                    SRTRONIX
                   </span>
                 </div>
 
-                {/* Product Image */}
                 <Link
                   href={`/products/${hoveredProduct.slug}`}
                   onClick={onClose}
-                  className="group relative my-2 block aspect-[16/10] w-full overflow-hidden rounded-lg border border-white/[0.08] bg-black/60 p-2"
+                  className="group relative my-2 block aspect-[16/10] w-full overflow-hidden rounded-xl border border-white/10 bg-black p-2"
                 >
                   <Image
                     src={hoveredProduct.image}
@@ -183,38 +179,35 @@ export function ProductsMegaMenu({
                     quality={100}
                     unoptimized={true}
                     sizes="(max-width: 1024px) 100vw, 380px"
-                    className="object-contain p-1 transition-transform duration-500 group-hover:scale-105 drop-shadow-[0_8px_16px_rgba(0,0,0,0.6)]"
+                    className="object-contain p-1 transition-transform duration-500 group-hover:scale-105"
                   />
 
-                  <div className="absolute bottom-2.5 right-2.5 flex h-6 w-6 items-center justify-center rounded-full border border-white/10 bg-black/70 text-neutral-400 transition-all group-hover:border-[#4A7EB8]/50 group-hover:text-[#7bb0ed]">
+                  <div className="absolute bottom-2.5 right-2.5 flex h-6 w-6 items-center justify-center rounded-full border border-white/15 bg-[#121217] text-neutral-400 transition-all group-hover:border-[#FF6B00] group-hover:text-[#FF8A33]">
                     <ArrowUpRight className="h-3.5 w-3.5" />
                   </div>
                 </Link>
 
-                {/* Product Name */}
                 <Link
                   href={`/products/${hoveredProduct.slug}`}
                   onClick={onClose}
                   className="group"
                 >
-                  <h3 className="text-sm font-bold text-white transition-colors group-hover:text-[#7bb0ed]">
+                  <h3 className="text-sm font-bold text-white transition-colors group-hover:text-[#FF8A33]">
                     {hoveredProduct.name}
                   </h3>
                 </Link>
 
-                {/* Description */}
                 <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-neutral-400">
                   {hoveredProduct.shortDescription}
                 </p>
 
-                {/* Specifications */}
-                <div className="mt-3 grid grid-cols-2 gap-1.5 border-t border-white/[0.07] pt-2.5">
+                <div className="mt-3 grid grid-cols-2 gap-1.5 border-t border-white/10 pt-2.5">
                   {hoveredProduct.keySpecs.slice(0, 4).map((spec, index) => (
                     <div
                       key={`${spec.label}-${index}`}
-                      className="rounded-lg border border-white/[0.06] bg-white/[0.02] p-1.5"
+                      className="rounded-lg border border-white/10 bg-black/70 p-1.5"
                     >
-                      <div className="truncate text-[8.5px] font-semibold uppercase tracking-wider text-[#7bb0ed]">
+                      <div className="truncate text-[8.5px] font-semibold uppercase tracking-wider text-[#FF8A33]">
                         {spec.label}
                       </div>
 
@@ -226,12 +219,11 @@ export function ProductsMegaMenu({
                 </div>
               </div>
 
-              {/* Action Buttons */}
-              <div className="mt-3 flex items-center gap-2 border-t border-white/[0.07] pt-2.5">
+              <div className="mt-3 flex items-center gap-2 border-t border-white/10 pt-2.5">
                 <Link
                   href={`/products/${hoveredProduct.slug}`}
                   onClick={onClose}
-                  className="group inline-flex flex-1 items-center justify-center gap-2 rounded-lg bg-[#4A7EB8] px-3 py-2 text-xs font-bold text-white shadow-md shadow-[#4A7EB8]/25 transition-all hover:bg-[#3d6ea4] hover:shadow-lg hover:shadow-[#4A7EB8]/35 active:scale-[0.98]"
+                  className="group inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#FF6B00] px-3 py-2 text-xs font-bold text-white shadow-sm transition-all hover:bg-[#E55D00]"
                 >
                   <span>View Details</span>
                   <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
@@ -242,7 +234,7 @@ export function ProductsMegaMenu({
                     hoveredProduct.name
                   )}`}
                   onClick={onClose}
-                  className="inline-flex items-center justify-center rounded-lg border border-white/10 bg-white/[0.04] px-3 py-2 text-xs font-semibold text-neutral-300 transition-all hover:border-[#4A7EB8]/40 hover:bg-white/[0.08] hover:text-[#7bb0ed]"
+                  className="inline-flex items-center justify-center rounded-full border border-white/15 bg-black px-3.5 py-2 text-xs font-semibold text-white transition-all hover:border-[#FF6B00] hover:text-[#FF8A33]"
                 >
                   Inquire
                 </Link>
@@ -253,7 +245,7 @@ export function ProductsMegaMenu({
       </div>
 
       {/* Category Links */}
-      <div className="mt-3.5 flex flex-col gap-2.5 border-t border-white/[0.07] pt-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="mt-3.5 flex flex-col gap-2.5 border-t border-white/10 pt-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="mr-1 text-[9.5px] font-semibold uppercase tracking-wider text-neutral-500">
             Categories:
@@ -264,7 +256,7 @@ export function ProductsMegaMenu({
               key={category}
               href={`/products?category=${encodeURIComponent(category)}`}
               onClick={onClose}
-              className="rounded-md border border-white/[0.06] bg-white/[0.025] px-2 py-1 text-[9.5px] text-neutral-400 transition-colors hover:border-[#4A7EB8]/40 hover:bg-[#4A7EB8]/10 hover:text-[#7bb0ed]"
+              className="rounded-full border border-white/10 bg-[#141418] px-2.5 py-1 text-[9.5px] text-neutral-300 transition-colors hover:border-[#FF6B00] hover:text-[#FF8A33]"
             >
               {category}
             </Link>
@@ -274,7 +266,7 @@ export function ProductsMegaMenu({
         <Link
           href="/products"
           onClick={onClose}
-          className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-[#7bb0ed] transition-colors hover:text-white"
+          className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-[#FF8A33] transition-colors hover:text-white"
         >
           <span>Complete Catalog ({products.length})</span>
           <ArrowRight className="h-3.5 w-3.5" />

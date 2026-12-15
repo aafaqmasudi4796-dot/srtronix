@@ -30,10 +30,10 @@ export function SectionHeading({
       {badge && (
         <div
           className={cn(
-            'inline-flex items-center gap-2 px-3 py-1 text-xs font-semibold uppercase tracking-wider rounded-full bg-[#0f2a4a]/85 text-[#7bb0ed] border border-[#4A7EB8]/50 shadow-xs'
+            'inline-flex items-center gap-2 px-3.5 py-1 text-xs font-semibold uppercase tracking-wider rounded-full bg-[#FF6B00]/15 text-[#FF8A33] border border-[#FF6B00]/35'
           )}
         >
-          <span className="h-1.5 w-1.5 rounded-full bg-[#7bb0ed] animate-pulse" />
+          <span className="h-1.5 w-1.5 rounded-full bg-[#FF6B00]" />
           {badge}
         </div>
       )}
@@ -46,7 +46,7 @@ export function SectionHeading({
         {title}
       </h2>
       {description && (
-        <p className="text-base sm:text-lg text-slate-400 leading-relaxed font-normal">
+        <p className="text-base sm:text-lg text-neutral-400 leading-relaxed font-normal">
           {description}
         </p>
       )}

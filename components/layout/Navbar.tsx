@@ -107,15 +107,15 @@ export function Navbar() {
 
   return (
     <>
-      {/* SCROLL-DYNAMIC NAVBAR: Transparent at initial stage, solid black with thin white lower border on scroll */}
-
+      {/* BLACK NUVIO HEADER BAR */}
       <header
-        className={`fixed inset-x-0 top-0 z-50 w-full transition-all duration-300 ${isScrolled || isMobileMenuOpen
-          ? 'bg-black border-b border-white shadow-lg shadow-black/60'
-          : 'bg-transparent border-b border-transparent shadow-none'
-          }`}
+        className={`fixed inset-x-0 top-0 z-50 w-full transition-all duration-300 ${
+          isScrolled || isMobileMenuOpen
+            ? 'bg-black/95 backdrop-blur-md border-b border-white/15 shadow-lg shadow-black/60'
+            : 'bg-black/85 backdrop-blur-md border-b border-white/10'
+        }`}
       >
-        {/* Oscilloscope Route Shifting Laser Sweep */}
+        {/* Top Accent Sweep on Route Change */}
         <AnimatePresence>
           {isNavigating && (
             <motion.div
@@ -124,7 +124,7 @@ export function Navbar() {
               animate={{ x: '100%', opacity: [0, 1, 1, 0] }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-              className="pointer-events-none absolute bottom-0 left-0 right-0 h-[2px] w-full bg-gradient-to-r from-transparent via-[#7bb0ed] to-transparent shadow-[0_0_12px_#7bb0ed] z-50"
+              className="pointer-events-none absolute bottom-0 left-0 right-0 h-[2px] w-full bg-gradient-to-r from-transparent via-[#FF6B00] to-transparent z-50"
             />
           )}
         </AnimatePresence>
@@ -172,22 +172,13 @@ export function Navbar() {
                       handleMenuEnter('none');
                       setHoveredNav(link.name);
                     }}
-                    className="relative rounded-xl px-3.5 py-2 text-[13px] font-medium transition-colors duration-200"
+                    className="relative rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors duration-200"
                   >
-                    {/* Active sliding pill */}
+                    {/* Active sliding pill (Nuvio Orange) */}
                     {isActive && (
                       <motion.span
                         layoutId="navbar-active-pill"
-                        className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#0f2a4a]/90 via-[#173b64]/95 to-[#0f2a4a]/90 border border-[#7bb0ed]/50 shadow-[0_0_16px_rgba(123,176,237,0.3)] z-0"
-                        transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                      />
-                    )}
-
-                    {/* Active bottom laser accent */}
-                    {isActive && (
-                      <motion.span
-                        layoutId="navbar-active-laser"
-                        className="absolute -bottom-[1px] inset-x-2.5 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#7bb0ed] to-transparent shadow-[0_0_8px_#7bb0ed] z-0"
+                        className="absolute inset-0 rounded-full bg-[#FF6B00] shadow-sm shadow-[#FF6B00]/25 z-0"
                         transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                       />
                     )}
@@ -196,16 +187,17 @@ export function Navbar() {
                     {hoveredNav === link.name && !isActive && (
                       <motion.span
                         layoutId="navbar-hover-capsule"
-                        className="absolute inset-0 rounded-xl bg-white/[0.08] border border-white/10 z-0"
+                        className="absolute inset-0 rounded-full bg-white/10 border border-white/10 z-0"
                         transition={{ type: 'spring', stiffness: 450, damping: 32 }}
                       />
                     )}
 
                     <span
-                      className={`relative z-10 transition-colors duration-200 ${isActive
-                        ? 'font-semibold text-white drop-shadow-[0_0_8px_rgba(123,176,237,0.5)]'
-                        : 'text-neutral-300 hover:text-white'
-                        }`}
+                      className={`relative z-10 transition-colors duration-200 ${
+                        isActive
+                          ? 'font-semibold text-white'
+                          : 'text-neutral-300 hover:text-white'
+                      }`}
                     >
                       {link.name}
                     </span>
@@ -227,22 +219,13 @@ export function Navbar() {
                   <Link
                     href={link.href}
                     aria-expanded={isCurrentOpen}
-                    className="group relative inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[13px] font-medium transition-colors duration-200"
+                    className="group relative inline-flex items-center gap-1.5 rounded-full px-4 py-1.5 text-[13px] font-medium transition-colors duration-200"
                   >
                     {/* Active sliding pill */}
                     {(isActive || isCurrentOpen) && (
                       <motion.span
                         layoutId="navbar-active-pill"
-                        className="absolute inset-0 rounded-xl bg-gradient-to-r from-[#0f2a4a]/90 via-[#173b64]/95 to-[#0f2a4a]/90 border border-[#7bb0ed]/50 shadow-[0_0_16px_rgba(123,176,237,0.3)] z-0"
-                        transition={{ type: 'spring', stiffness: 380, damping: 30 }}
-                      />
-                    )}
-
-                    {/* Active bottom laser accent */}
-                    {(isActive || isCurrentOpen) && (
-                      <motion.span
-                        layoutId="navbar-active-laser"
-                        className="absolute -bottom-[1px] inset-x-2.5 h-[2px] rounded-full bg-gradient-to-r from-transparent via-[#7bb0ed] to-transparent shadow-[0_0_8px_#7bb0ed] z-0"
+                        className="absolute inset-0 rounded-full bg-[#FF6B00] shadow-sm shadow-[#FF6B00]/25 z-0"
                         transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                       />
                     )}
@@ -251,27 +234,29 @@ export function Navbar() {
                     {hoveredNav === link.name && !isActive && !isCurrentOpen && (
                       <motion.span
                         layoutId="navbar-hover-capsule"
-                        className="absolute inset-0 rounded-xl bg-white/[0.08] border border-white/10 z-0"
+                        className="absolute inset-0 rounded-full bg-white/10 border border-white/10 z-0"
                         transition={{ type: 'spring', stiffness: 450, damping: 32 }}
                       />
                     )}
 
                     <span
-                      className={`relative z-10 transition-colors duration-200 ${isActive || isCurrentOpen
-                        ? 'font-semibold text-white drop-shadow-[0_0_8px_rgba(123,176,237,0.5)]'
-                        : 'text-neutral-300 group-hover:text-white'
-                        }`}
+                      className={`relative z-10 transition-colors duration-200 ${
+                        isActive || isCurrentOpen
+                          ? 'font-semibold text-white'
+                          : 'text-neutral-300 group-hover:text-white'
+                      }`}
                     >
                       {link.name}
                     </span>
 
                     <ChevronDown
-                      className={`relative z-10 h-3.5 w-3.5 transition-transform duration-200 ${isCurrentOpen
-                        ? 'rotate-180 text-amber-400'
-                        : isActive
-                          ? 'text-[#7bb0ed]'
-                          : 'text-neutral-300 group-hover:text-white'
-                        }`}
+                      className={`relative z-10 h-3.5 w-3.5 transition-transform duration-200 ${
+                        isCurrentOpen
+                          ? 'rotate-180 text-white'
+                          : isActive
+                            ? 'text-white'
+                            : 'text-neutral-400 group-hover:text-white'
+                      }`}
                     />
                   </Link>
 
@@ -298,24 +283,26 @@ export function Navbar() {
               target="_blank"
               rel="noopener noreferrer"
               title="Chat on WhatsApp (+91 70224 29004)"
-              className="group inline-flex items-center gap-1.5 sm:gap-2 rounded-xl border border-emerald-500/30 bg-emerald-950/30 px-2 py-1.5 sm:px-3 sm:py-2 text-xs font-semibold text-emerald-300 transition-all duration-200 hover:border-emerald-400/50 hover:bg-emerald-500/20"
+              className="group inline-flex items-center gap-1.5 sm:gap-2 rounded-full border border-emerald-500/30 bg-emerald-950/40 px-2.5 py-1.5 sm:px-3.5 sm:py-2 text-xs font-semibold text-emerald-300 transition-all duration-200 hover:border-emerald-400 hover:bg-emerald-900/50"
             >
-              <WhatsAppIcon className="h-4 w-4 fill-current transition-transform duration-200 group-hover:scale-110" />
+              <WhatsAppIcon className="h-4 w-4 fill-current text-emerald-400 transition-transform duration-200 group-hover:scale-110" />
 
               <span className="hidden lg:inline">WhatsApp</span>
             </a>
 
-            {/* INQUIRY BUTTON (Matching SRTRONIX Logo Blue) */}
+            {/* INQUIRY BUTTON (White Nuvio Pill with Orange Arrow Circle) */}
 
             <Link
               href="/contact#inquire"
               onClick={handleInquireClick}
-              className="group inline-flex items-center gap-1 sm:gap-1.5 rounded-xl bg-gradient-to-r from-[#2563eb] via-[#4A7EB8] to-[#1d4ed8] border border-[#7bb0ed]/50 px-2.5 py-1.5 sm:px-4 sm:py-2 text-[11px] sm:text-xs font-bold text-white shadow-lg shadow-blue-950/40 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_0_20px_rgba(74,126,184,0.45)] hover:border-[#7bb0ed] active:translate-y-0"
+              className="group inline-flex items-center gap-2 rounded-full bg-white pl-3.5 pr-1.5 py-1.5 text-[11px] sm:text-xs font-semibold text-black shadow-sm transition-all duration-200 hover:bg-neutral-200 hover:-translate-y-0.5 active:translate-y-0"
             >
               <span className="hidden xs:inline">Inquire Now</span>
               <span className="xs:hidden">Inquire</span>
 
-              <ArrowUpRight className="h-3 w-3 sm:h-3.5 sm:w-3.5 text-sky-200 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-white" />
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#FF6B00] text-white transition-transform duration-200 group-hover:translate-x-0.5">
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </span>
             </Link>
 
             {/* MOBILE MENU BUTTON */}
@@ -327,7 +314,7 @@ export function Navbar() {
                 isMobileMenuOpen ? 'Close navigation' : 'Open navigation'
               }
               aria-expanded={isMobileMenuOpen}
-              className="rounded-xl border border-white/20 bg-black/20 p-1.5 sm:p-2 text-white transition-colors hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-amber-400/50 md:hidden"
+              className="rounded-full border border-white/15 bg-[#0E0E12] p-2 text-white transition-colors hover:bg-white/10 focus:outline-none focus:ring-2 focus:ring-[#FF6B00]/50 md:hidden"
             >
               {isMobileMenuOpen ? (
                 <X className="h-5 w-5" />

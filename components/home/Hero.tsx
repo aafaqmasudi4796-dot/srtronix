@@ -3,13 +3,15 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   ChevronLeft,
   ChevronRight,
-  ArrowUpRight,
-  MoveRight,
+  ArrowRight,
+  Search,
   Sparkles,
+  LayoutGrid,
 } from 'lucide-react';
 
 interface WorkbenchSlide {
@@ -28,7 +30,7 @@ const workbenchSlides: WorkbenchSlide[] = [
   {
     id: 'facility-cleanroom',
     image: '/assets/hero_slide_1_facility_uhd.jpg',
-    categoryTag: 'ADVANCED R&D & ASSEMBLY • TEST CLEANROOM',
+    categoryTag: 'ADVANCED R&D & ASSEMBLY',
     titleBefore: 'Precision That ',
     highlight: 'Powers',
     titleAfter: ' Innovation.',
@@ -40,7 +42,7 @@ const workbenchSlides: WorkbenchSlide[] = [
   {
     id: 'rf-spectrum-analyzer',
     image: '/assets/hero_slide_2_spectrum_analyzer_uhd.jpg',
-    categoryTag: 'RF SPECTRUM ANALYZERS • WIRELESS & IOT',
+    categoryTag: 'RF SPECTRUM ANALYZERS',
     titleBefore: 'Capture Every ',
     highlight: 'Signal',
     titleAfter: ' in Real Time.',
@@ -52,7 +54,7 @@ const workbenchSlides: WorkbenchSlide[] = [
   {
     id: 'oscilloscope-lab',
     image: '/assets/hero_slide_3_oscilloscope_lab_uhd.jpg',
-    categoryTag: 'DIGITAL OSCILLOSCOPES • 70MHZ – 200MHZ',
+    categoryTag: 'DIGITAL OSCILLOSCOPES',
     titleBefore: 'Engineered for ',
     highlight: 'Accuracy',
     titleAfter: ' & Reliability.',
@@ -64,7 +66,7 @@ const workbenchSlides: WorkbenchSlide[] = [
   {
     id: 'smart-workbench',
     image: '/assets/hero_slide_4_smart_workbench_uhd.jpg',
-    categoryTag: 'SMART WORKBENCH SYSTEMS • 5-IN-1',
+    categoryTag: 'SMART WORKBENCH • 5-IN-1',
     titleBefore: 'A ',
     highlight: 'Smarter',
     titleAfter: ' Way to Engineer.',
@@ -75,391 +77,276 @@ const workbenchSlides: WorkbenchSlide[] = [
   },
 ];
 
-const SLIDE_INTERVAL = 4000;
+const QUICK_CATEGORIES = [
+  { label: 'All Instruments', href: '/products', featured: false },
+  { label: 'Oscilloscopes', href: '/products?category=Oscilloscopes', featured: false },
+  { label: 'Smart Workbench', href: '/products?category=Smart%20Workbench%20Systems', featured: true },
+  { label: 'Power Supplies', href: '/products?category=DC%20Power%20Supplies', featured: false },
+];
 
-interface CursorBadgeProps {
-  name: string;
-  color: string;
-  bgClass: string;
-  borderClass: string;
-  textClass: string;
-  initial: { x: number; y: number };
-  animate: { x: number[]; y: number[] };
-  duration: number;
-  className?: string;
-}
-
-function CursorBadge({
-  name,
-  color,
-  bgClass,
-  borderClass,
-  textClass,
-  initial,
-  animate,
-  duration,
-  className,
-}: CursorBadgeProps) {
-  return (
-    <motion.div
-      initial={initial}
-      animate={animate}
-      transition={{
-        duration,
-        repeat: Infinity,
-        repeatType: 'reverse',
-        ease: 'easeInOut',
-      }}
-      className={`pointer-events-none absolute z-30 flex items-center gap-1.5 select-none ${className || ''}`}
-    >
-      <svg
-        className="h-4 w-4 drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)] shrink-0"
-        viewBox="0 0 24 24"
-        fill="currentColor"
-        style={{ color }}
-      >
-        <path d="M5.5 3.21V20.8c0 .45.54.67.85.35l4.86-4.86a.5.5 0 0 1 .35-.15h6.87a.5.5 0 0 0 .35-.85L6.35 2.86a.5.5 0 0 0-.85.35Z" />
-      </svg>
-      <span
-        className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold tracking-wide shadow-xl backdrop-blur-md border ${bgClass} ${borderClass} ${textClass}`}
-      >
-        <span className="h-1.5 w-1.5 rounded-full bg-current animate-pulse" />
-        {name}
-      </span>
-    </motion.div>
-  );
-}
+const SLIDE_INTERVAL = 4500;
 
 export function Hero() {
+  const router = useRouter();
   const [activeSlide, setActiveSlide] = useState(0);
-  const [direction, setDirection] = useState<1 | -1>(1);
   const [isPaused, setIsPaused] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
 
   const currentSlide = workbenchSlides[activeSlide];
 
-  const goToSlide = useCallback((newIndex: number) => {
-    setDirection(newIndex > activeSlide ? 1 : -1);
-    setActiveSlide(newIndex);
-  }, [activeSlide]);
-
   const prevSlide = useCallback(() => {
-    setDirection(-1);
-    setActiveSlide((prev) =>
-      prev === 0 ? workbenchSlides.length - 1 : prev - 1
-    );
+    setActiveSlide((prev) => (prev === 0 ? workbenchSlides.length - 1 : prev - 1));
   }, []);
 
   const nextSlide = useCallback(() => {
-    setDirection(1);
-    setActiveSlide((prev) =>
-      prev === workbenchSlides.length - 1 ? 0 : prev + 1
-    );
+    setActiveSlide((prev) => (prev === workbenchSlides.length - 1 ? 0 : prev + 1));
   }, []);
 
   useEffect(() => {
     if (isPaused) return;
-
     const timeout = window.setTimeout(() => {
-      setDirection(1);
-      setActiveSlide((prev) =>
-        prev === workbenchSlides.length - 1 ? 0 : prev + 1
-      );
+      setActiveSlide((prev) => (prev === workbenchSlides.length - 1 ? 0 : prev + 1));
     }, SLIDE_INTERVAL);
-
     return () => window.clearTimeout(timeout);
   }, [activeSlide, isPaused]);
+
+  const handleHeroSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = searchTerm.trim();
+    router.push(q ? `/products?search=${encodeURIComponent(q)}` : '/products');
+  };
 
   return (
     <section
       id="home"
-      className="relative isolate w-full overflow-hidden bg-[#09090b] text-white flex items-center"
+      className="relative w-full bg-black pt-20 sm:pt-24 pb-8 sm:pb-12"
       onMouseEnter={() => setIsPaused(true)}
       onMouseLeave={() => setIsPaused(false)}
     >
-      {/* Clean Dark Atmosphere */}
-      <div className="absolute inset-0 bg-[#09090b] pointer-events-none" />
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-5">
+        {/* NUVIO TOP UTILITY FILTER & SEARCH BAR */}
+        <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3 rounded-2xl border border-white/10 bg-[#0E0E12] p-2.5 shadow-sm">
+          <Link
+            href="/products"
+            className="inline-flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#16161C] px-4 py-2.5 text-xs sm:text-sm font-semibold text-white hover:border-[#FF6B00] hover:text-[#FF8A33] transition-colors shrink-0"
+          >
+            <span className="flex items-center gap-2">
+              <LayoutGrid className="w-4 h-4 text-[#FF6B00]" />
+              <span>All Categories</span>
+            </span>
+            <ChevronRight className="w-3.5 h-3.5 text-neutral-400" />
+          </Link>
 
-      {/* MAIN WRAPPER WITH VERTICAL STEPPER + CONTENT + ROTATING APERTURE */}
-      <div className="relative z-10 w-full max-w-[1440px] mx-auto px-4 sm:px-8 lg:px-16 pt-16 sm:pt-20 pb-2 sm:pb-5">
-        <div className="flex items-center gap-6 sm:gap-10 lg:gap-14">
+          <form onSubmit={handleHeroSearch} className="relative flex-1">
+            <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              placeholder="Search oscilloscopes, DC power supplies, Smart Work Bench, LCR meters..."
+              aria-label="Search SRTRONIX instruments"
+              className="w-full rounded-xl border border-white/10 bg-[#16161C] pl-10 pr-4 py-2.5 text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-[#FF6B00] focus:bg-[#0A0A0D] transition-colors"
+            />
+          </form>
 
-          {/* LEFT VERTICAL STEPPER BAR */}
-          <div className="hidden md:flex flex-col items-center justify-center shrink-0 relative py-4">
-            {/* Vertical connecting line */}
-            <div className="absolute top-4 bottom-4 w-[2px] bg-gradient-to-b from-white/10 via-white/20 to-white/10" />
-
-            {/* Stepper Nodes */}
-            <div className="relative z-10 flex flex-col items-center gap-7">
-              {workbenchSlides.map((slide, index) => {
-                const isActive = activeSlide === index;
-
-                return (
-                  <button
-                    key={slide.id}
-                    type="button"
-                    onClick={() => goToSlide(index)}
-                    aria-label={`Go to slide ${index + 1}: ${slide.categoryTag}`}
-                    className="group relative flex items-center justify-center transition-all duration-300"
-                  >
-                    {isActive ? (
-                      <motion.div
-                        layoutId="activeStepperIndicator"
-                        className="relative flex items-center justify-center"
-                      >
-                        {/* Outer Glow Ring */}
-                        <span className="absolute -inset-2 rounded-full bg-[#4A7EB8]/25 blur-sm animate-pulse" />
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-[#5a93d3] to-[#4A7EB8] border-2 border-white text-white font-mono font-bold text-xs flex items-center justify-center shadow-lg shadow-[#4A7EB8]/40">
-                          0{index + 1}
-                        </div>
-                      </motion.div>
-                    ) : (
-                      <div className="w-8 h-8 rounded-full bg-slate-900/90 border border-white/25 text-slate-400 group-hover:text-white group-hover:border-white/60 font-mono text-[11px] flex items-center justify-center transition-all duration-300 backdrop-blur-md">
-                        0{index + 1}
-                      </div>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* MAIN GRID: TEXT CONTENT (LEFT) + APERTURE SHOWCASE (RIGHT) */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center flex-1">
-
-            {/* SLIDE TEXT CONTENT (LEFT-CENTER) */}
-            <div className="lg:col-span-6 relative z-20 space-y-6">
-
-              {/* Collaborative Cursor Badge */}
-              <CursorBadge
-                name="Instrumentation Desk"
-                color="#4A7EB8"
-                bgClass="bg-[#0f2a4a]/85"
-                borderClass="border-[#4A7EB8]/50"
-                textClass="text-[#7bb0ed]"
-                initial={{ x: 10, y: -10 }}
-                animate={{ x: [10, 24, -4, 10], y: [-10, -25, 0, -10] }}
-                duration={5.2}
-                className="hidden sm:flex -top-8 right-6"
-              />
-
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={currentSlide.id + '-content'}
-                  initial={{ opacity: 0, x: -25 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 20 }}
-                  transition={{ duration: 0.55, ease: 'easeOut' }}
-                  className="space-y-6"
-                >
-                  {/* EYEBROW PILL */}
-                  <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#4A7EB8]/20 border border-[#4A7EB8]/60 text-white font-bold text-xs sm:text-xs tracking-wide uppercase shadow-lg shadow-[#4A7EB8]/20">
-                    <Sparkles className="w-3.5 h-3.5 text-[#5B96DC] fill-[#5B96DC]" />
-                    <span>{currentSlide.categoryTag}</span>
-                  </div>
-
-                  {/* HIGH-IMPACT HEADLINE */}
-                  <h1 className="text-2xl xs:text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-bold leading-[1.14] tracking-tight">
-                    <span className="text-[#4A7EB8]">
-                      {currentSlide.titleBefore}
-                    </span>
-                    <span className="font-serif italic font-normal tracking-normal text-white">
-                      {currentSlide.highlight}
-                    </span>
-                    <span className="text-[#4A7EB8]">
-                      {currentSlide.titleAfter}
-                    </span>
-                  </h1>
-
-                  {/* DESCRIPTION */}
-                  <p className="text-slate-300 text-sm sm:text-base leading-relaxed max-w-xl font-normal">
-                    {currentSlide.description}
-                  </p>
-
-                  {/* ACTION BUTTONS */}
-                  <div className="pt-2 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 sm:gap-4 w-full sm:w-auto">
-                    <Link
-                      href={currentSlide.href}
-                      className="group inline-flex items-center justify-center gap-3 rounded-full bg-[#4A7EB8] px-6 sm:px-8 py-3 sm:py-3.5 text-xs sm:text-sm font-bold text-white transition-all duration-300 hover:bg-[#3d6ea4] hover:shadow-xl hover:shadow-[#4A7EB8]/30 hover:-translate-y-0.5 text-center"
-                    >
-                      <span>Explore Instrument</span>
-                      <ArrowUpRight
-                        size={17}
-                        className="transition-transform duration-300 group-hover:translate-x-1 group-hover:-translate-y-1"
-                      />
-                    </Link>
-
-                    <Link
-                      href="/contact"
-                      className="group inline-flex items-center justify-center gap-2.5 rounded-full border border-white/30 bg-white/5 px-6 sm:px-7 py-3 sm:py-3.5 text-xs sm:text-sm font-semibold text-white backdrop-blur-md transition-all duration-300 hover:border-white hover:bg-white hover:text-black text-center"
-                    >
-                      <span>Talk to Our Team</span>
-                      <MoveRight
-                        size={16}
-                        className="transition-transform duration-300 group-hover:translate-x-1"
-                      />
-                    </Link>
-                  </div>
-
-                  {/* TRUST LINE */}
-                  <div className="pt-2 sm:pt-4 flex flex-wrap items-center gap-3 sm:gap-5 text-[11px] font-medium tracking-wider text-slate-400">
-                    <span className="text-[#4A7EB8] font-semibold">• Factory Calibrated</span>
-                    <span>• Heavy-Duty Steel Construction</span>
-                    <span>• Direct Factory Support</span>
-                  </div>
-                </motion.div>
-              </AnimatePresence>
-            </div>
-
-            {/* CIRCULAR APERTURE SHOWCASE (RIGHT - ORIGINAL SLIDE STYLE WITH STATIC CRISP IMAGES) */}
-            <div className="lg:col-span-6 relative flex items-center justify-center py-4 sm:py-6">
-
-              {/* SLIDE PREV BUTTON */}
-              <button
-                type="button"
-                onClick={prevSlide}
-                aria-label="Previous slide"
-                className="absolute left-0 sm:left-2 lg:-left-5 top-1/2 -translate-y-1/2 z-30 flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full border border-white/20 bg-slate-950/80 text-white backdrop-blur-md shadow-2xl transition-all duration-200 hover:bg-[#4A7EB8] hover:border-[#4A7EB8] hover:text-white hover:scale-110 active:scale-95 cursor-pointer"
+          <div className="flex items-center gap-2 overflow-x-auto pb-0.5 lg:pb-0">
+            {QUICK_CATEGORIES.map((item) => (
+              <Link
+                key={item.label}
+                href={item.href}
+                className={`shrink-0 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-all ${
+                  item.featured
+                    ? 'bg-[#FF6B00] text-white shadow-sm shadow-[#FF6B00]/25 hover:bg-[#E55D00]'
+                    : 'border border-white/10 bg-[#16161C] text-neutral-300 hover:border-[#FF6B00] hover:text-white'
+                }`}
               >
-                <ChevronLeft size={22} />
-              </button>
-
-              {/* Collaborative Cursor Badge near lens */}
-              <CursorBadge
-                name="Precision Showcase"
-                color="#f97316"
-                bgClass="bg-orange-950/85"
-                borderClass="border-orange-500/50"
-                textClass="text-orange-200"
-                initial={{ x: -10, y: 15 }}
-                animate={{ x: [-10, 10, -25, -10], y: [15, 30, 5, 15] }}
-                duration={4.8}
-                className="hidden sm:flex -bottom-4 right-10"
-              />
-
-              {/* ROTATING DIAL BASE */}
-              <div className="relative w-[260px] h-[260px] xs:w-[300px] xs:h-[300px] sm:w-[420px] sm:h-[420px] lg:w-[480px] lg:h-[480px] flex items-center justify-center">
-
-                {/* AMBIENT GLOW & PEDESTAL */}
-                <div className="pointer-events-none absolute -inset-8 sm:-inset-12 rounded-full bg-gradient-to-tr from-[#4A7EB8]/25 via-blue-600/15 to-[#0f2a4a]/20 blur-2xl" />
-
-                {/* OUTER DIAL WHEEL */}
-                <motion.div
-                  animate={{ rotate: activeSlide * 90 }}
-                  transition={{
-                    type: 'spring',
-                    stiffness: 110,
-                    damping: 20,
-                  }}
-                  className="absolute -inset-4 sm:-inset-6 rounded-full border border-dashed border-white/20 pointer-events-none"
-                >
-                  {/* Dial notches */}
-                  <span className="absolute top-0 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-orange-400 shadow-md shadow-orange-400" />
-                  <span className="absolute bottom-0 left-1/2 -translate-x-1/2 w-2 h-2 rounded-full bg-[#4A7EB8] shadow-md shadow-[#4A7EB8]" />
-                  <span className="absolute left-0 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-amber-400 shadow-md shadow-amber-400" />
-                  <span className="absolute right-0 top-1/2 -translate-y-1/2 w-2 h-2 rounded-full bg-[#7bb0ed] shadow-md shadow-[#7bb0ed]" />
-                </motion.div>
-
-                {/* CIRCULAR APERTURE MASK (The Slide Portal) */}
-                <div className="relative w-full h-full rounded-full overflow-hidden border-2 sm:border-4 border-white/20 bg-slate-950 shadow-2xl shadow-black/90">
-
-                  <AnimatePresence mode="wait" custom={direction}>
-                    <motion.div
-                      key={currentSlide.id + '-lens'}
-                      custom={direction}
-                      initial={{ opacity: 0 }}
-                      animate={{ opacity: 1 }}
-                      exit={{ opacity: 0 }}
-                      transition={{ duration: 0.35, ease: 'linear' }}
-                      className="absolute inset-0 w-full h-full"
-                    >
-                      {/* CLEAN STATIC SLIDE IMAGE (NO MOTION / NO ROTATE / NO ZOOM) */}
-                      <div className="relative w-full h-full">
-                        <Image
-                          src={currentSlide.image}
-                          alt={`${currentSlide.badge} - ${currentSlide.categoryTag} by SRTRONIX Instruments`}
-                          fill
-                          priority
-                          quality={100}
-                          unoptimized={true}
-                          sizes="(max-width: 640px) 320px, (max-width: 1024px) 420px, 480px"
-                          className="object-cover object-center drop-shadow-[0_20px_40px_rgba(0,0,0,0.95)]"
-                        />
-                      </div>
-
-                      {/* Aperture Inner Radial Vignette & Gloss */}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-black/15 pointer-events-none" />
-                      <div className="absolute inset-0 rounded-full border border-white/30 pointer-events-none" />
-                    </motion.div>
-                  </AnimatePresence>
-
-                  {/* FLOATING PRODUCT BADGE ON LENS */}
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={currentSlide.id + '-badge'}
-                      initial={{ y: 16, opacity: 0, scale: 0.92 }}
-                      animate={{ y: 0, opacity: 1, scale: 1 }}
-                      exit={{ y: 12, opacity: 0, scale: 0.92 }}
-                      transition={{ duration: 0.45, delay: 0.18, ease: 'easeOut' }}
-                      className="absolute bottom-6 inset-x-6 z-20 flex justify-center pointer-events-none"
-                    >
-                      <div className="px-4 py-2 rounded-full bg-slate-950/85 border border-white/20 backdrop-blur-md text-xs font-semibold text-white shadow-xl flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full bg-[#4A7EB8] animate-ping" />
-                        <span className="font-mono">{currentSlide.badge}</span>
-                      </div>
-                    </motion.div>
-                  </AnimatePresence>
-
-                </div>
-
-                {/* ACCENT RING */}
-                <div className="absolute -inset-1 rounded-full border-t-2 border-r-2 border-[#4A7EB8]/70 pointer-events-none" />
-              </div>
-
-              {/* SLIDE NEXT BUTTON */}
-              <button
-                type="button"
-                onClick={nextSlide}
-                aria-label="Next slide"
-                className="absolute right-0 sm:right-2 lg:-right-5 top-1/2 -translate-y-1/2 z-30 flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-full border border-white/20 bg-slate-950/80 text-white backdrop-blur-md shadow-2xl transition-all duration-200 hover:bg-[#4A7EB8] hover:border-[#4A7EB8] hover:text-white hover:scale-110 active:scale-95 cursor-pointer"
-              >
-                <ChevronRight size={22} />
-              </button>
-
-            </div>
-
+                {item.label}
+              </Link>
+            ))}
           </div>
-
         </div>
 
-        {/* BOTTOM CONTROLS & PROGRESS */}
-        <div className="hidden sm:flex mt-4 sm:mt-5 pt-3 sm:pt-4 border-t border-white/10 items-center justify-between">
+        {/* NUVIO DUAL BENTO HERO GRID */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+          {/* LEFT FEATURED FLAGSHIP CARD (Warm Crimson-Ember Showcase like Nuvio Left Card) */}
+          <Link
+            href="/products/electronic-smart-work-station"
+            className="group lg:col-span-4 relative flex flex-col justify-between rounded-3xl overflow-hidden bg-gradient-to-b from-[#9A1B0C] via-[#5F1108] to-[#230603] p-6 sm:p-7 text-white shadow-xl shadow-black/15 min-h-[340px] lg:min-h-[430px]"
+          >
+            <div className="absolute -bottom-16 -right-16 w-60 h-60 rounded-full bg-[#FF6B00]/25 blur-3xl pointer-events-none" />
 
-          {/* Slide Indicator, Progress Bar & Counter */}
-          <div className="flex items-center gap-3">
-            <span className="font-mono text-2xl font-bold text-white">
-              0{activeSlide + 1}
-            </span>
-            <span className="text-white/40 font-mono">/</span>
-            <span className="text-slate-400 font-mono text-sm">
-              0{workbenchSlides.length}
-            </span>
+            <div className="relative z-10 space-y-2.5 text-center sm:text-left">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/20 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-200 backdrop-blur-xs">
+                <Sparkles className="w-3 h-3 text-[#FF8A33]" />
+                FLAGSHIP SYSTEM
+              </span>
+              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
+                Smart Work Bench
+              </h2>
+              <p className="text-xs sm:text-sm text-orange-100/90 leading-relaxed">
+                5-in-1 Modular M.S. Laboratory Station — 1500 mm Heavy-Duty Console
+              </p>
+            </div>
 
-            {/* Cycle Progress Bar in Logo Blue */}
-            <div className="w-28 sm:w-36 h-1 bg-white/15 rounded-full overflow-hidden ml-3">
-              <motion.div
-                key={activeSlide}
-                initial={{ width: '0%' }}
-                animate={{ width: '100%' }}
-                transition={{ duration: 4, ease: 'linear' }}
-                className="h-full bg-gradient-to-r from-[#4A7EB8] via-[#75a8e4] to-[#4A7EB8] rounded-full"
+            <div className="relative my-4 flex-1 min-h-[175px] w-full flex items-center justify-center">
+              <Image
+                src="/assets/SRTRONIX Smart Workbench Station.png"
+                alt="SRTRONIX Smart Work Bench Station Flagship 5-in-1 Console"
+                fill
+                priority
+                quality={100}
+                unoptimized={true}
+                sizes="(max-width: 1024px) 100vw, 33vw"
+                className="object-contain p-1 transition-transform duration-500 group-hover:scale-105 drop-shadow-[0_18px_30px_rgba(0,0,0,0.65)]"
               />
             </div>
-          </div>
 
-          <div className="text-xs font-mono text-slate-400">
-            {currentSlide.badge}
-          </div>
+            <div className="relative z-10 flex items-center justify-between pt-3 border-t border-white/15 text-xs font-semibold">
+              <span className="text-orange-100">Engineered in Bengaluru</span>
+              <span className="inline-flex items-center gap-1 text-white group-hover:text-[#FF8A33] transition-colors">
+                View Station
+                <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
+              </span>
+            </div>
+          </Link>
 
+          {/* RIGHT WIDE TECH SHOWCASE BANNER (Nuvio Deep Midnight-Navy Banner) */}
+          <div className="lg:col-span-8 relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#020817] via-[#061838] to-[#0B2A59] text-white shadow-xl shadow-black/15 p-6 sm:p-8 lg:p-10 flex flex-col justify-between min-h-[430px]">
+            {/* Ambient Spotlight Glow */}
+            <div className="pointer-events-none absolute -top-24 right-1/4 w-96 h-96 rounded-full bg-[#2563EB]/25 blur-[110px]" />
+            <div className="pointer-events-none absolute -bottom-24 -right-12 w-80 h-80 rounded-full bg-[#FF6B00]/15 blur-[100px]" />
+
+            <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 items-center flex-1">
+              {/* Left Text Column */}
+              <div className="md:col-span-6 space-y-4">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={currentSlide.id + '-text'}
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -8 }}
+                    transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+                    className="space-y-4"
+                  >
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0F2A56] border border-[#3B82F6]/40 px-3.5 py-1 text-[11px] font-semibold tracking-wider uppercase text-sky-200">
+                      <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B00]" />
+                      {currentSlide.categoryTag}
+                    </span>
+
+                    <h1 className="text-2xl xs:text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight leading-[1.12] text-white">
+                      {currentSlide.titleBefore}
+                      <span className="text-[#FF8A33]">{currentSlide.highlight}</span>
+                      {currentSlide.titleAfter}
+                    </h1>
+
+                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-md">
+                      {currentSlide.description}
+                    </p>
+
+                    <div className="pt-2 flex flex-wrap items-center gap-3">
+                      {/* Signature Nuvio White Pill CTA with Orange Circular Arrow */}
+                      <Link
+                        href={currentSlide.href}
+                        className="group inline-flex items-center gap-3 rounded-full bg-white pl-5 pr-1.5 py-1.5 text-xs sm:text-sm font-bold text-[#111827] shadow-lg transition-all hover:bg-[#FAF8F5] hover:-translate-y-0.5"
+                      >
+                        <span>Explore Now</span>
+                        <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FF6B00] text-white transition-transform group-hover:translate-x-0.5">
+                          <ArrowRight className="w-4 h-4" />
+                        </span>
+                      </Link>
+
+                      <Link
+                        href="/contact"
+                        className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white backdrop-blur-xs hover:bg-white/20 transition-all"
+                      >
+                        Talk to Our Team
+                      </Link>
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+              </div>
+
+              {/* Right Crisp Showcase Visual */}
+              <div className="md:col-span-6 relative">
+                <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden border border-white/15 bg-slate-950/60 shadow-2xl">
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={currentSlide.id + '-img'}
+                      initial={{ opacity: 0, scale: 0.98 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0 }}
+                      transition={{ duration: 0.35 }}
+                      className="absolute inset-0"
+                    >
+                      <Image
+                        src={currentSlide.image}
+                        alt={`${currentSlide.badge} - ${currentSlide.categoryTag} by SRTRONIX Instruments`}
+                        fill
+                        priority
+                        quality={100}
+                        unoptimized={true}
+                        sizes="(max-width: 768px) 100vw, 480px"
+                        className="object-cover object-center"
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent pointer-events-none" />
+                    </motion.div>
+                  </AnimatePresence>
+
+                  {/* Bottom Pill Tag on Image */}
+                  <div className="absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-2 rounded-full bg-slate-950/85 border border-white/15 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
+                      <span className="w-2 h-2 rounded-full bg-[#FF6B00]" />
+                      {currentSlide.badge}
+                    </span>
+
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={prevSlide}
+                        aria-label="Previous slide"
+                        className="flex h-7 w-7 items-center justify-center rounded-full bg-black/70 border border-white/20 text-white hover:bg-[#FF6B00] hover:border-[#FF6B00] transition-colors cursor-pointer"
+                      >
+                        <ChevronLeft className="w-4 h-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={nextSlide}
+                        aria-label="Next slide"
+                        className="flex h-7 w-7 items-center justify-center rounded-full bg-black/70 border border-white/20 text-white hover:bg-[#FF6B00] hover:border-[#FF6B00] transition-colors cursor-pointer"
+                      >
+                        <ChevronRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Bottom Carousel Dots & Trust Footnote */}
+            <div className="relative z-10 mt-6 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
+              <div className="flex items-center gap-4 text-[11px] text-slate-300 font-medium">
+                <span>• Factory Calibrated</span>
+                <span className="hidden xs:inline">• Mild Steel Construction</span>
+                <span className="hidden sm:inline">• Direct Factory Support</span>
+              </div>
+
+              <div className="flex items-center gap-2">
+                {workbenchSlides.map((s, idx) => (
+                  <button
+                    key={s.id}
+                    type="button"
+                    onClick={() => setActiveSlide(idx)}
+                    aria-label={`Slide ${idx + 1}: ${s.badge}`}
+                    className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
+                      activeSlide === idx
+                        ? 'w-6 bg-white'
+                        : 'w-2 bg-white/35 hover:bg-white/60'
+                    }`}
+                  />
+                ))}
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </section>

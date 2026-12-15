@@ -5,14 +5,12 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowRight, Check, Sparkles } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
-import { SectionHeading } from '@/components/ui/SectionHeading';
-import { Button } from '@/components/ui/Button';
 import { products } from '@/data/products';
-import { ThreeDCard, ThreeDLayer } from '@/components/ui/ThreeDCard';
 import {
   ScrollReveal,
   StaggerGroup,
   StaggerItem,
+  MotionSurface,
 } from '@/components/motion/MotionPrimitives';
 
 export function FeaturedProducts() {
@@ -27,124 +25,127 @@ export function FeaturedProducts() {
     .filter((product) => product !== undefined);
 
   return (
-    <section id="featured-products" className="border-b border-slate-800/80 bg-[#09090b] py-12 sm:py-16 md:py-20 relative overflow-hidden scroll-mt-20">
+    <section
+      id="featured-products"
+      className="bg-black py-12 sm:py-16 md:py-20 border-b border-white/10 scroll-mt-20"
+    >
       <Container>
-        <div className="mb-10 sm:mb-12 flex flex-col justify-between gap-6 md:flex-row md:items-end">
-          <SectionHeading
-            badge="3D FEATURED INSTRUMENTS"
-            title="Core Laboratory Solutions"
-            description="High-precision instruments engineered for daily testing accuracy, laboratory durability, and field service agility."
-          />
+        {/* NUVIO OVERLAPPING HEADER BANNER + DARK OBSIDIAN FLOATING CONTAINER */}
+        <ScrollReveal className="rounded-3xl bg-gradient-to-r from-[#1E1510] via-[#342319] to-[#1A120E] border border-white/10 text-white px-6 sm:px-10 pt-10 sm:pt-12 pb-20 sm:pb-24 text-center shadow-lg">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-amber-200 mb-3">
+            <Sparkles className="w-3 h-3 text-[#FF8A33]" />
+            Featured Laboratory Systems
+          </span>
+          <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-white">
+            Core Laboratory Solutions
+          </h2>
+          <p className="mt-2.5 text-xs sm:text-sm md:text-base text-stone-300 max-w-2xl mx-auto leading-relaxed">
+            High-precision instruments engineered for daily testing accuracy, laboratory durability, and field service agility.
+          </p>
+        </ScrollReveal>
 
-          <ScrollReveal direction="left" className="self-start md:self-auto">
-            <Button
-              href="/products"
-              variant="outline"
-            >
-              <span>View All Products</span>
-              <ArrowRight className="ml-1 h-4 w-4" />
-            </Button>
-          </ScrollReveal>
-        </div>
-
-        {/* 3D FEATURED PRODUCTS GRID */}
-        <StaggerGroup className="grid grid-cols-1 gap-6 sm:gap-8 md:grid-cols-3">
-          {featuredItems.map((product) => (
-            <StaggerItem key={product.id} className="flex">
-              <ThreeDCard
-                maxTilt={12}
-                depth={1.03}
-                glowColor="rgba(74, 126, 184, 0.45)"
-                containerClassName="flex w-full"
-                className="group relative flex w-full flex-col rounded-2xl border border-slate-800/90 bg-slate-900/60 p-5 sm:p-6 shadow-xl shadow-black/60 transition-colors duration-300 hover:border-[#4A7EB8]/70"
-              >
-              {/* 3D HEADER BADGE */}
-              <ThreeDLayer depth={45} className="mb-4 flex items-center justify-between">
-                <span className="rounded-full border border-[#4A7EB8]/60 bg-[#0f2a4a]/90 px-3 py-1 text-xs font-semibold text-[#7bb0ed] shadow-md backdrop-blur-md flex items-center gap-1.5">
-                  <Sparkles className="w-3 h-3 text-[#7bb0ed] animate-pulse" />
-                  <span>{product.badge || product.category}</span>
-                </span>
-
-                <span className="font-mono text-[11px] text-slate-500 bg-slate-950/80 px-2 py-0.5 rounded border border-slate-800">
-                  SR-LAB 3D
-                </span>
-              </ThreeDLayer>
-
-              {/* 3D FLOATING IMAGE */}
-              <ThreeDLayer depth={55} className="mb-6">
-                <Link
-                  href={`/products/${product.slug}`}
-                  aria-label={`View ${product.name} details`}
-                  className="relative flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-xl border border-slate-800/80 bg-gradient-to-b from-slate-950 via-slate-900/90 to-slate-950 p-3 sm:p-4 shadow-inner"
+        {/* FLOATING DARK STUDIO CONTAINER */}
+        <div className="relative z-10 -mt-12 sm:-mt-16 rounded-3xl border border-white/15 bg-[#0D0D11] p-5 sm:p-8 shadow-2xl shadow-black">
+          <StaggerGroup className="grid grid-cols-1 gap-6 sm:gap-7 md:grid-cols-3">
+            {featuredItems.map((product) => (
+              <StaggerItem key={product.id} className="flex">
+                <MotionSurface
+                  hoverY={-4}
+                  className="group flex w-full flex-col rounded-2xl border border-white/10 bg-[#14141A] p-5 transition-colors hover:border-[#FF6B00]/60"
                 >
-                  {/* Holographic Pedestal Glow */}
-                  <div className="absolute inset-x-8 bottom-2 h-7 rounded-full bg-[#4A7EB8]/25 blur-lg group-hover:bg-[#4A7EB8]/45 transition-colors pointer-events-none" />
+                  <div className="mb-3 flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF6B00]/15 border border-[#FF6B00]/35 px-3 py-1 text-[11px] font-semibold text-[#FF8A33]">
+                      <span className="h-1.5 w-1.5 rounded-full bg-[#FF6B00]" />
+                      {product.badge || product.category}
+                    </span>
 
-                  <Image
-                    src={product.image}
-                    alt={`${product.name} - ${product.category} by SRTRONIX Instruments`}
-                    fill
-                    quality={100}
-                    unoptimized={true}
-                    sizes="(max-width: 768px) 100vw, 33vw"
-                    className="object-contain p-2 transition-transform duration-500 ease-out group-hover:scale-110 drop-shadow-[0_20px_35px_rgba(0,0,0,0.9)]"
-                  />
-                </Link>
-              </ThreeDLayer>
-
-              {/* 3D PRODUCT DETAILS */}
-              <div className="flex flex-1 flex-col [transform-style:preserve-3d]">
-                <ThreeDLayer depth={30} className="w-fit">
-                  <Link href={`/products/${product.slug}`}>
-                    <h3 className="text-lg sm:text-xl font-bold text-white transition-colors group-hover:text-[#7bb0ed]">
-                      {product.name}
-                    </h3>
-                  </Link>
-                  <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                    {product.shortDescription}
-                  </p>
-                </ThreeDLayer>
-
-                {/* 3D PRODUCT SPECIFICATIONS */}
-                <ThreeDLayer depth={35} className="mt-4">
-                  <ul className="space-y-2 text-xs text-slate-400">
-                    {product.keySpecs.slice(0, 3).map((spec, i) => (
-                      <li key={i} className="flex items-center gap-2 bg-slate-950/50 p-2 rounded-lg border border-slate-800/70">
-                        <Check className="h-3.5 w-3.5 shrink-0 text-[#4A7EB8]" />
-                        <span>
-                          <strong className="font-semibold text-slate-200">
-                            {spec.label}:
-                          </strong>{' '}
-                          {spec.value}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </ThreeDLayer>
-
-                {/* 3D ACTION BUTTONS */}
-                <ThreeDLayer depth={40} className="mt-auto flex items-center justify-between gap-3 border-t border-slate-800/90 pt-5 sm:pt-6">
-                  <Button
-                    href={`/contact?product=${encodeURIComponent(product.name)}#inquire`}
-                    size="sm"
-                    className="text-xs font-semibold shadow-md"
-                  >
-                    Inquire Now
-                  </Button>
+                    <span className="font-mono text-[10px] font-semibold text-neutral-400 bg-black/60 px-2.5 py-0.5 rounded-full border border-white/10">
+                      {product.category}
+                    </span>
+                  </div>
 
                   <Link
                     href={`/products/${product.slug}`}
-                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-300 transition-colors hover:text-[#7bb0ed] py-1 px-2 rounded-lg hover:bg-slate-800/80"
+                    aria-label={`View ${product.name} details`}
+                    className="relative mb-5 flex aspect-[4/3] w-full items-center justify-center overflow-hidden rounded-xl border border-white/10 bg-black p-4"
                   >
-                    <span>View Details</span>
-                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                    <Image
+                      src={product.image}
+                      alt={`${product.name} - ${product.category} by SRTRONIX Instruments`}
+                      fill
+                      quality={100}
+                      unoptimized={true}
+                      sizes="(max-width: 768px) 100vw, 33vw"
+                      className="object-contain p-2 transition-transform duration-500 ease-out group-hover:scale-105"
+                    />
                   </Link>
-                </ThreeDLayer>
-              </div>
-              </ThreeDCard>
-            </StaggerItem>
-          ))}
-        </StaggerGroup>
+
+                  <div className="flex flex-1 flex-col">
+                    <Link href={`/products/${product.slug}`}>
+                      <h3 className="text-lg font-bold text-white transition-colors group-hover:text-[#FF8A33]">
+                        {product.name}
+                      </h3>
+                    </Link>
+
+                    <p className="mt-1.5 text-xs sm:text-sm leading-relaxed text-neutral-400">
+                      {product.shortDescription}
+                    </p>
+
+                    <ul className="mt-4 space-y-2 text-xs text-neutral-300">
+                      {product.keySpecs.slice(0, 3).map((spec, i) => (
+                        <li
+                          key={i}
+                          className="flex items-center gap-2 rounded-lg border border-white/10 bg-black/50 px-2.5 py-2"
+                        >
+                          <Check className="h-3.5 w-3.5 shrink-0 text-[#FF6B00]" />
+                          <span>
+                            <strong className="font-semibold text-white">
+                              {spec.label}:
+                            </strong>{' '}
+                            {spec.value}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+
+                    <div className="mt-auto flex items-center justify-between gap-3 border-t border-white/10 pt-4 mt-5">
+                      <Link
+                        href={`/contact?product=${encodeURIComponent(product.name)}#inquire`}
+                        className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-black hover:bg-[#FF6B00] hover:text-white transition-colors"
+                      >
+                        Inquire Now
+                      </Link>
+
+                      <Link
+                        href={`/products/${product.slug}`}
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-neutral-200 hover:text-[#FF8A33] transition-colors"
+                      >
+                        <span>View Details</span>
+                        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                      </Link>
+                    </div>
+                  </div>
+                </MotionSurface>
+              </StaggerItem>
+            ))}
+          </StaggerGroup>
+
+          <div className="mt-8 pt-6 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
+            <Link
+              href="/products"
+              className="group inline-flex items-center gap-3 rounded-full bg-[#FF6B00] pl-5 pr-1.5 py-1.5 text-xs sm:text-sm font-bold text-white shadow-md shadow-[#FF6B00]/20 hover:bg-[#E55D00] transition-all"
+            >
+              <span>Explore All Instruments</span>
+              <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-black transition-transform group-hover:translate-x-0.5">
+                <ArrowRight className="w-4 h-4" />
+              </span>
+            </Link>
+
+            <p className="text-xs text-neutral-400">
+              Direct OEM quotes, factory calibration &amp; pan-India support
+            </p>
+          </div>
+        </div>
       </Container>
     </section>
   );

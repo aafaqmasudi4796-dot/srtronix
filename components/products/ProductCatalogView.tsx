@@ -70,13 +70,13 @@ export function ProductCatalogView() {
   }, [selectedCategory, searchQuery]);
 
   return (
-    <div className="w-full bg-[#09090b] text-slate-100 min-h-screen">
+    <div className="w-full bg-black text-white min-h-screen">
       <Container size="wide" className="pt-24 sm:pt-28 lg:pt-32 pb-16 sm:pb-24">
         {/* CATALOG HEADER */}
         <HeroMotion className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 sm:mb-10">
           <div className="max-w-3xl space-y-4">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#0f2a4a]/80 border border-[#4A7EB8]/40 text-[#7bb0ed] text-xs font-semibold uppercase tracking-wider">
-              <Sparkles className="w-3.5 h-3.5 text-[#4A7EB8]" />
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#FF6B00]/15 border border-[#FF6B00]/35 text-[#FF8A33] text-xs font-semibold uppercase tracking-wider">
+              <Sparkles className="w-3.5 h-3.5 text-[#FF6B00]" />
               <span>SRTRONIX Instrument Catalog</span>
             </div>
 
@@ -84,7 +84,7 @@ export function ProductCatalogView() {
               Precision Test &amp; Measurement Equipment
             </h1>
 
-            <p className="text-sm sm:text-base text-slate-400 leading-relaxed font-normal">
+            <p className="text-sm sm:text-base text-neutral-400 leading-relaxed font-normal">
               Explore our complete range of smart workbench systems, digital oscilloscopes, linear DC power supplies, and calibration instruments engineered &amp; assembled in India.
             </p>
           </div>
@@ -95,21 +95,21 @@ export function ProductCatalogView() {
               Search instruments
             </label>
             <div className="relative">
-              <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 id="catalog-search"
                 type="search"
                 value={searchQuery}
                 onChange={(e) => handleSearchChange(e.target.value)}
                 placeholder="Search model, category, or spec..."
-                className="w-full pl-10 pr-9 py-2.5 rounded-xl bg-slate-900/80 border border-slate-800 text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-[#4A7EB8] focus:border-[#4A7EB8] transition-colors"
+                className="w-full pl-10 pr-9 py-2.5 rounded-full bg-[#0E0E12] border border-white/15 text-sm text-white placeholder-neutral-500 focus:outline-none focus:ring-2 focus:ring-[#FF6B00]/35 focus:border-[#FF6B00] transition-colors"
               />
               {searchQuery && (
                 <button
                   type="button"
                   onClick={() => handleSearchChange("")}
                   aria-label="Clear search"
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-slate-400 hover:text-white cursor-pointer"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-neutral-400 hover:text-white cursor-pointer"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -125,8 +125,8 @@ export function ProductCatalogView() {
           aria-label="Filter instruments by category"
           className="mb-8 sm:mb-10 flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none -mx-4 px-4 sm:mx-0 sm:px-0"
         >
-          <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-slate-400 pr-2 shrink-0">
-            <Filter className="w-3.5 h-3.5 text-[#4A7EB8]" />
+          <span className="hidden sm:inline-flex items-center gap-1.5 text-xs text-neutral-400 pr-2 shrink-0">
+            <Filter className="w-3.5 h-3.5 text-[#FF6B00]" />
             <span>Filter:</span>
           </span>
 
@@ -139,17 +139,17 @@ export function ProductCatalogView() {
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => handleCategoryChange(cat)}
-                className={`relative shrink-0 rounded-full px-3.5 py-1.5 text-xs font-semibold transition-colors duration-200 cursor-pointer ${
+                className={`relative shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors duration-200 cursor-pointer ${
                   isSelected
                     ? "text-white"
-                    : "border border-neutral-800 bg-neutral-900/60 text-neutral-300 hover:border-neutral-700 hover:text-white"
+                    : "border border-white/10 bg-[#0E0E12] text-neutral-300 hover:border-[#FF6B00] hover:text-white"
                 }`}
               >
                 {isSelected && (
                   <motion.span
                     layoutId="catalog-active-category"
                     transition={{ type: "spring", stiffness: 380, damping: 32 }}
-                    className="absolute inset-0 rounded-full bg-[#4A7EB8] shadow-md shadow-[#4A7EB8]/30"
+                    className="absolute inset-0 rounded-full bg-[#FF6B00] shadow-sm shadow-[#FF6B00]/25"
                   />
                 )}
                 <span className="relative z-10">{cat}</span>
@@ -184,15 +184,15 @@ export function ProductCatalogView() {
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0 }}
               transition={{ duration: 0.25 }}
-              className="text-center py-16 space-y-4"
+              className="text-center py-16 space-y-4 rounded-2xl bg-[#0E0E12] border border-white/10 mt-4"
             >
-              <p className="text-slate-400 text-sm sm:text-base">
+              <p className="text-neutral-400 text-sm sm:text-base">
                 No instruments matched your current filter or search query.
               </p>
               <button
                 type="button"
                 onClick={handleClearFilters}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0f2a4a] border border-[#4A7EB8]/50 px-4 py-2 text-xs font-semibold text-[#7bb0ed] hover:bg-[#173b64] hover:text-white transition-colors cursor-pointer"
+                className="inline-flex items-center gap-1.5 rounded-full bg-[#FF6B00] px-5 py-2 text-xs font-semibold text-white hover:bg-[#E55D00] transition-colors cursor-pointer"
               >
                 Reset All Filters
               </button>

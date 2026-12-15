@@ -15,7 +15,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
-  themeColor: '#09090b',
+  themeColor: '#000000',
 };
 
 export const metadata: Metadata = {
@@ -87,7 +87,7 @@ export default function RootLayout({
     <html lang="en" className="h-full scroll-smooth antialiased dark overflow-x-hidden">
       <body
         suppressHydrationWarning
-        className="min-h-screen flex flex-col bg-[#09090b] text-slate-100 overflow-x-hidden w-full relative"
+        className="min-h-screen flex flex-col bg-black text-slate-100 overflow-x-hidden w-full relative"
       >
         <MotionProvider>
           <RootJsonLd />

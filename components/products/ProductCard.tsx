@@ -17,20 +17,21 @@ export function ProductCard({ product, featured = false }: ProductCardProps) {
   return (
     <MotionSurface
       hoverY={-4}
-      className={`group relative flex w-full flex-col bg-slate-900/60 rounded-xl border border-slate-800/90 hover:border-[#4A7EB8]/60 hover:shadow-xl hover:shadow-[#4A7EB8]/20 transition-colors duration-300 overflow-hidden ${featured ? 'ring-1 ring-[#4A7EB8]/40' : ''
-        }`}
+      className={`group relative flex w-full flex-col bg-[#0E0E12] rounded-2xl border border-white/10 hover:border-[#FF6B00]/60 hover:shadow-xl hover:shadow-black transition-colors duration-300 overflow-hidden ${
+        featured ? 'ring-1 ring-[#FF6B00]/40' : ''
+      }`}
     >
       {/* Top badges */}
       <div className="absolute top-3.5 left-3.5 right-3.5 z-10 flex items-center justify-between pointer-events-none">
         {product.badge ? (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold tracking-wide uppercase rounded-full bg-slate-950/90 text-[#7bb0ed] border border-[#4A7EB8]/50 shadow-xs backdrop-blur-xs">
-            <Sparkles className="w-3 h-3 text-[#4A7EB8]" />
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold tracking-wide uppercase rounded-full bg-[#FF6B00]/20 text-[#FF8A33] border border-[#FF6B00]/40 shadow-xs backdrop-blur-md">
+            <Sparkles className="w-3 h-3 text-[#FF6B00]" />
             {product.badge}
           </span>
         ) : (
           <span />
         )}
-        <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-slate-800/90 text-slate-300 border border-slate-700/50 backdrop-blur-xs">
+        <span className="text-[11px] font-medium px-2.5 py-1 rounded-full bg-black/80 text-neutral-300 border border-white/10 backdrop-blur-md">
           {product.category}
         </span>
       </div>
@@ -39,9 +40,9 @@ export function ProductCard({ product, featured = false }: ProductCardProps) {
       <Link
         href={`/products/${product.slug}`}
         aria-label={`View details for ${product.name}`}
-        className="relative w-full aspect-[4/3] bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950/80 border-b border-slate-800/80 overflow-hidden block"
+        className="relative w-full aspect-[4/3] bg-[#16161C] border-b border-white/10 overflow-hidden block"
       >
-        <div className="absolute inset-0 flex items-center justify-center p-2.5 sm:p-3">
+        <div className="absolute inset-0 flex items-center justify-center p-4 sm:p-5">
           <Image
             src={product.image}
             alt={`${product.name} - ${product.category} by SRTRONIX Instruments`}
@@ -49,35 +50,35 @@ export function ProductCard({ product, featured = false }: ProductCardProps) {
             quality={100}
             unoptimized={true}
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            className="object-contain p-1 group-hover:scale-105 transition-transform duration-500 ease-out drop-shadow-[0_12px_24px_rgba(0,0,0,0.7)]"
+            className="object-contain p-2 group-hover:scale-105 transition-transform duration-500 ease-out"
           />
         </div>
       </Link>
 
       {/* Card Content */}
-      <div className="flex-1 flex flex-col p-5 sm:p-6 bg-slate-900/40">
+      <div className="flex-1 flex flex-col p-5 sm:p-6 bg-[#0E0E12]">
         <div className="mb-2">
           <Link href={`/products/${product.slug}`}>
-            <h3 className="text-lg font-bold text-white group-hover:text-[#7bb0ed] transition-colors line-clamp-1">
+            <h3 className="text-lg font-bold text-white group-hover:text-[#FF8A33] transition-colors line-clamp-1">
               {product.name}
             </h3>
           </Link>
-          <p className="mt-2 text-xs sm:text-sm text-slate-400 line-clamp-2 leading-relaxed">
+          <p className="mt-2 text-xs sm:text-sm text-neutral-400 line-clamp-2 leading-relaxed">
             {product.shortDescription}
           </p>
         </div>
 
         {/* Key Specs Pills */}
-        <div className="my-4 pt-3 border-t border-slate-800/80 grid grid-cols-2 gap-2 text-xs">
+        <div className="my-4 pt-3 border-t border-white/10 grid grid-cols-2 gap-2 text-xs">
           {product.keySpecs.slice(0, 4).map((spec, i) => (
             <div
               key={i}
-              className="bg-slate-800/60 rounded-md p-2 border border-slate-700/50"
+              className="bg-black/60 rounded-xl p-2 border border-white/10"
             >
-              <div className="text-[10px] uppercase font-semibold text-[#7bb0ed] tracking-wide">
+              <div className="text-[10px] uppercase font-semibold text-[#FF8A33] tracking-wide">
                 {spec.label}
               </div>
-              <div className="font-semibold text-slate-200 truncate text-[11px] sm:text-xs">
+              <div className="font-semibold text-white truncate text-[11px] sm:text-xs">
                 {spec.value}
               </div>
             </div>
@@ -85,19 +86,19 @@ export function ProductCard({ product, featured = false }: ProductCardProps) {
         </div>
 
         {/* Footer Actions */}
-        <div className="mt-auto pt-3 border-t border-slate-800/80 flex items-center justify-between gap-2">
+        <div className="mt-auto pt-3 border-t border-white/10 flex items-center justify-between gap-2">
           <Button
             href={`/contact?product=${encodeURIComponent(product.name)}#inquire`}
             variant="secondary"
             size="sm"
-            className="text-xs font-semibold"
+            className="text-xs font-semibold hover:bg-[#FF6B00] hover:border-[#FF6B00] hover:text-white"
           >
             Inquire Now
           </Button>
 
           <Link
             href={`/products/${product.slug}`}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-slate-300 hover:text-[#7bb0ed] transition-colors py-1.5 px-2 rounded-md hover:bg-slate-800"
+            className="inline-flex items-center gap-1 text-xs font-semibold text-white hover:text-[#FF8A33] transition-colors py-1.5 px-2.5 rounded-full hover:bg-white/10"
           >
             <span>View Details</span>
             <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />

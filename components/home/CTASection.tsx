@@ -1,22 +1,22 @@
 import React from 'react';
+import Link from 'next/link';
 import { ArrowRight, Phone, Mail, FileText } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
-import { Button } from '@/components/ui/Button';
 import { companyDetails } from '@/data/products';
 import { ScrollReveal } from '@/components/motion/MotionPrimitives';
 
 export function CTASection() {
   return (
-    <section className="pt-2 sm:pt-4 md:pt-6 pb-12 sm:pb-16 md:pb-20 bg-[#09090b] relative overflow-hidden">
+    <section className="py-12 sm:py-16 md:py-20 bg-black relative overflow-hidden">
       <Container>
-        <ScrollReveal className="relative rounded-3xl bg-gradient-to-br from-[#0f2a4a]/70 via-slate-900/90 to-black text-white p-5 sm:p-8 md:p-12 lg:p-16 overflow-hidden border border-[#4A7EB8]/30 shadow-2xl shadow-black">
+        <ScrollReveal className="relative rounded-3xl bg-gradient-to-br from-[#060E24] via-[#0B1938] to-[#040B1A] border border-white/10 text-white p-6 sm:p-10 md:p-12 lg:p-16 overflow-hidden shadow-2xl shadow-black">
           {/* Subtle decorative glow accents */}
-          <div className="absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 bg-[#4A7EB8]/20 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-80 h-80 bg-[#7bb0ed]/15 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 bg-[#FF6B00]/20 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-80 h-80 bg-[#2563EB]/20 rounded-full blur-3xl pointer-events-none" />
 
           <div className="relative max-w-3xl mx-auto text-center space-y-6">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-[#7bb0ed] text-xs font-semibold uppercase tracking-wider border border-white/10">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#4A7EB8]" />
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-amber-200 text-xs font-semibold uppercase tracking-wider border border-white/15">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B00]" />
               <span>Direct Laboratory Consultation</span>
             </div>
 
@@ -29,34 +29,33 @@ export function CTASection() {
             </p>
 
             <div className="pt-2 sm:pt-4 flex flex-col sm:flex-row items-stretch sm:items-center justify-center gap-3 sm:gap-4 w-full sm:w-auto">
-              <Button
+              <Link
                 href="/contact"
-                size="lg"
-                className="bg-[#4A7EB8] text-white hover:bg-[#3d6ea4] font-semibold shadow-lg hover:shadow-xl transition-all justify-center"
+                className="group inline-flex items-center justify-center gap-3 rounded-full bg-[#FF6B00] pl-6 pr-2 py-2 text-xs sm:text-sm font-bold text-white shadow-lg shadow-[#FF6B00]/25 hover:bg-[#E55D00] transition-all"
               >
                 <span>CONTACT SRTRONIX</span>
-                <ArrowRight className="w-4 h-4 ml-1 text-white" />
-              </Button>
+                <span className="flex h-8 w-8 items-center justify-center rounded-full bg-white text-[#111827] transition-transform group-hover:translate-x-0.5">
+                  <ArrowRight className="w-4 h-4" />
+                </span>
+              </Link>
 
-              <Button
+              <a
                 href={`tel:${companyDetails.phone}`}
-                variant="outline"
-                size="lg"
-                className="bg-slate-900/80 text-white border-slate-700 hover:bg-slate-800 justify-center"
+                className="inline-flex items-center justify-center gap-2 rounded-full border border-white/25 bg-white/10 px-6 py-3 text-xs sm:text-sm font-semibold text-white hover:bg-white hover:text-[#111827] transition-all"
               >
-                <Phone className="w-4 h-4 mr-1 text-[#7bb0ed]" />
+                <Phone className="w-4 h-4 text-[#FF8A33]" />
                 <span>Call {companyDetails.phone}</span>
-              </Button>
+              </a>
             </div>
 
             {/* Quick response note */}
-            <div className="pt-6 border-t border-slate-800 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs text-slate-400">
+            <div className="pt-6 border-t border-white/10 flex flex-wrap items-center justify-center gap-4 sm:gap-6 text-xs text-slate-300">
               <span className="flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5 text-[#7bb0ed]" />
+                <FileText className="w-3.5 h-3.5 text-[#FF8A33]" />
                 Custom Quotations Within 24 Hours
               </span>
               <span className="flex items-center gap-1.5">
-                <Mail className="w-3.5 h-3.5 text-[#7bb0ed]" />
+                <Mail className="w-3.5 h-3.5 text-[#FF8A33]" />
                 {companyDetails.email}
               </span>
             </div>
