@@ -84,12 +84,11 @@ const QUICK_CATEGORIES = [
   { label: 'Power Supplies', href: '/products?category=DC%20Power%20Supplies', featured: false },
 ];
 
-const SLIDE_INTERVAL = 4500;
+const SLIDE_INTERVAL = 3000;
 
 export function Hero() {
   const router = useRouter();
   const [activeSlide, setActiveSlide] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
 
   const currentSlide = workbenchSlides[activeSlide];
@@ -103,12 +102,11 @@ export function Hero() {
   }, []);
 
   useEffect(() => {
-    if (isPaused) return;
     const timeout = window.setTimeout(() => {
       setActiveSlide((prev) => (prev === workbenchSlides.length - 1 ? 0 : prev + 1));
     }, SLIDE_INTERVAL);
     return () => window.clearTimeout(timeout);
-  }, [activeSlide, isPaused]);
+  }, [activeSlide]);
 
   const handleHeroSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -120,8 +118,6 @@ export function Hero() {
     <section
       id="home"
       className="relative w-full bg-black pt-20 sm:pt-24 pb-8 sm:pb-12"
-      onMouseEnter={() => setIsPaused(true)}
-      onMouseLeave={() => setIsPaused(false)}
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-5">
         {/* NUVIO TOP UTILITY FILTER & SEARCH BAR */}
@@ -154,11 +150,10 @@ export function Hero() {
               <Link
                 key={item.label}
                 href={item.href}
-                className={`shrink-0 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-all ${
-                  item.featured
+                className={`shrink-0 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-all ${item.featured
                     ? 'bg-[#FF6B00] text-white shadow-sm shadow-[#FF6B00]/25 hover:bg-[#E55D00]'
                     : 'border border-white/10 bg-[#16161C] text-neutral-300 hover:border-[#FF6B00] hover:text-white'
-                }`}
+                  }`}
               >
                 {item.label}
               </Link>
@@ -171,7 +166,7 @@ export function Hero() {
           {/* LEFT FEATURED FLAGSHIP CARD (Warm Crimson-Ember Showcase like Nuvio Left Card) */}
           <Link
             href="/products/electronic-smart-work-station"
-            className="group lg:col-span-4 relative flex flex-col justify-between rounded-3xl overflow-hidden bg-gradient-to-b from-[#9A1B0C] via-[#5F1108] to-[#230603] p-6 sm:p-7 text-white shadow-xl shadow-black/15 min-h-[340px] lg:min-h-[430px]"
+            className="group lg:col-span-4 relative flex flex-col justify-between rounded-3xl overflow-hidden bg-gradient-to-b from-[#9A1B0C] via-[#5F1108] to-[#230603] p-6 sm:p-7 text-white shadow-xl shadow-black/15 min-h-[360px] lg:h-[490px]"
           >
             <div className="absolute -bottom-16 -right-16 w-60 h-60 rounded-full bg-[#FF6B00]/25 blur-3xl pointer-events-none" />
 
@@ -188,16 +183,16 @@ export function Hero() {
               </p>
             </div>
 
-            <div className="relative my-4 flex-1 min-h-[175px] w-full flex items-center justify-center">
+            <div className="relative my-4 flex-1 min-h-[175px] w-full flex items-center justify-center overflow-hidden rounded-2xl">
               <Image
-                src="/assets/SRTRONIX Smart Workbench Station.png"
+                src="/assets/hero-smart-workbench-station.jpg"
                 alt="SRTRONIX Smart Work Bench Station Flagship 5-in-1 Console"
                 fill
                 priority
                 quality={100}
                 unoptimized={true}
                 sizes="(max-width: 1024px) 100vw, 33vw"
-                className="object-contain p-1 transition-transform duration-500 group-hover:scale-105 drop-shadow-[0_18px_30px_rgba(0,0,0,0.65)]"
+                className="object-contain p-1 rounded-2xl transition-transform duration-500 group-hover:scale-105 drop-shadow-[0_18px_30px_rgba(0,0,0,0.65)]"
               />
             </div>
 
@@ -211,18 +206,18 @@ export function Hero() {
           </Link>
 
           {/* RIGHT WIDE TECH SHOWCASE BANNER (Nuvio Deep Midnight-Navy Banner) */}
-          <div className="lg:col-span-8 relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#020817] via-[#061838] to-[#0B2A59] text-white shadow-xl shadow-black/15 p-6 sm:p-8 lg:p-10 flex flex-col justify-between min-h-[430px]">
+          <div className="lg:col-span-8 relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#020817] via-[#061838] to-[#0B2A59] text-white shadow-xl shadow-black/15 p-6 sm:p-8 lg:p-10 flex flex-col justify-between min-h-[600px] sm:min-h-[640px] md:min-h-[430px] lg:h-[490px]">
             {/* Ambient Spotlight Glow */}
             <div className="pointer-events-none absolute -top-24 right-1/4 w-96 h-96 rounded-full bg-[#2563EB]/25 blur-[110px]" />
             <div className="pointer-events-none absolute -bottom-24 -right-12 w-80 h-80 rounded-full bg-[#FF6B00]/15 blur-[100px]" />
 
             <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 items-center flex-1">
               {/* Left Text Column */}
-              <div className="md:col-span-6 space-y-4">
+              <div className="md:col-span-6 flex flex-col justify-center min-h-[260px] sm:min-h-[270px] md:min-h-[300px]">
                 <AnimatePresence mode="wait">
                   <motion.div
                     key={currentSlide.id + '-text'}
-                    initial={{ opacity: 0, y: 10 }}
+                    initial={{ opacity: 0, y: 8 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, y: -8 }}
                     transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
@@ -233,13 +228,13 @@ export function Hero() {
                       {currentSlide.categoryTag}
                     </span>
 
-                    <h1 className="text-2xl xs:text-3xl sm:text-4xl lg:text-[42px] font-extrabold tracking-tight leading-[1.12] text-white">
+                    <h1 className="text-2xl xs:text-3xl sm:text-3xl xl:text-[40px] font-extrabold tracking-tight leading-[1.14] text-white">
                       {currentSlide.titleBefore}
                       <span className="text-[#FF8A33]">{currentSlide.highlight}</span>
                       {currentSlide.titleAfter}
                     </h1>
 
-                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-md">
+                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-md min-h-[3.25rem]">
                       {currentSlide.description}
                     </p>
 
@@ -272,8 +267,8 @@ export function Hero() {
                   <AnimatePresence mode="wait">
                     <motion.div
                       key={currentSlide.id + '-img'}
-                      initial={{ opacity: 0, scale: 0.98 }}
-                      animate={{ opacity: 1, scale: 1 }}
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
                       exit={{ opacity: 0 }}
                       transition={{ duration: 0.35 }}
                       className="absolute inset-0"
@@ -337,11 +332,10 @@ export function Hero() {
                     type="button"
                     onClick={() => setActiveSlide(idx)}
                     aria-label={`Slide ${idx + 1}: ${s.badge}`}
-                    className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${
-                      activeSlide === idx
+                    className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${activeSlide === idx
                         ? 'w-6 bg-white'
                         : 'w-2 bg-white/35 hover:bg-white/60'
-                    }`}
+                      }`}
                   />
                 ))}
               </div>
