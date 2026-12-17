@@ -22,7 +22,7 @@ const MAX_COMPLETION_TOKENS = 650;
 const MAX_PRIMARY_BACKOFF_RETRIES = 2;
 const MAX_TEMPORARY_RETRY_WAIT_SECONDS = 4;
 const DEFAULT_GROQ_MODEL = 'openai/gpt-oss-120b';
-const FALLBACK_GROQ_MODEL = 'llama-3.3-70b-versatile';
+const FALLBACK_GROQ_MODEL = 'openai/gpt-oss-20b';
 
 function readServerGroqConfig(): {
   apiKey: string;
@@ -261,12 +261,16 @@ function classifyGroqError(error: unknown, model: string): GroqErrorClassificati
   }
 
   if (error instanceof Groq.PermissionDeniedError || statusValue === 403) {
+    const isBlockedOrg = /model_permission_blocked_org|blocked at the organization level/i.test(
+      safeMsg
+    );
     return {
       httpStatus: 403,
       clientCode: 'GROQ_PERMISSION_ERROR',
-      clientMessage:
-        'AI model access permission error. Please try again later or use the Request a Quote tab.',
-      isModelUnavailable: /model/i.test(safeMsg),
+      clientMessage: isBlockedOrg
+        ? 'AI model access is disabled in the Groq organization settings. Please enable the model in Groq Console or use the Request a Quote tab.'
+        : 'AI model access permission error. Please try again later or use the Request a Quote tab.',
+      isModelUnavailable: !isBlockedOrg && /model/i.test(safeMsg),
       isRateLimit: false,
       waitSeconds: null,
       logPayload,
@@ -574,8 +578,11 @@ async function openGroqStreamWithResilience(params: {
           return { session: retrySecondarySession, modelUsed: FALLBACK_GROQ_MODEL };
         }
 
-        // Surface secondary model classification explicitly while preserving shorter wait if both rate-limited
+        // Preserve primary classification if secondary model does not exist on this account
         console.error('[SRTRONIX Groq Secondary Error]', secondaryClassified.logPayload);
+        if (secondaryClassified.isModelUnavailable) {
+          throw err;
+        }
         throw secondaryErr;
       }
     }
