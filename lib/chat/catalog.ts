@@ -133,31 +133,96 @@ export function toPublicCatalogOptions(items: CatalogKnowledgeItem[]): PublicCat
   }));
 }
 
-export function formatCatalogForPrompt(items: CatalogKnowledgeItem[]): string {
+const QUERY_STOP_WORDS = new Set([
+  'the',
+  'and',
+  'for',
+  'with',
+  'that',
+  'this',
+  'what',
+  'which',
+  'how',
+  'can',
+  'you',
+  'are',
+  'does',
+  'between',
+  'about',
+  'best',
+  'need',
+  'want',
+  'srtronix',
+  'instrument',
+  'instruments',
+  'product',
+  'products',
+  'model',
+  'models',
+  'quote',
+  'quotation',
+]);
+
+function isProductRelevantToQuery(item: CatalogKnowledgeItem, queryLower: string): boolean {
+  if (!queryLower) return false;
+
+  const normalizedQuery = queryLower.replace(/[-_]/g, ' ');
+  const tokens = normalizedQuery
+    .split(/[^a-z0-9]+/)
+    .filter((token) => token.length >= 3 && !QUERY_STOP_WORDS.has(token));
+
+  if (tokens.length === 0) return false;
+
+  const searchableText = [
+    item.name,
+    item.slug.replace(/-/g, ' '),
+    item.category,
+    item.description,
+    ...item.applications,
+  ]
+    .join(' ')
+    .toLowerCase();
+
+  return tokens.some((token) => searchableText.includes(token));
+}
+
+export function formatCatalogForPrompt(
+  items: CatalogKnowledgeItem[],
+  conversationText = ''
+): string {
+  const queryLower = conversationText.trim().toLowerCase();
+
   return items
     .map((item) => {
+      const includeFullDetails = isProductRelevantToQuery(item, queryLower);
       const keySpecs = item.keySpecs.map((s) => `${s.label}: ${s.value}`).join(' | ');
-      const fullSpecs = item.fullSpecs
-        .map(
-          (group) =>
-            `${group.category}: ${group.items.map((spec) => `${spec.label}=${spec.value}`).join('; ')}`
-        )
-        .join(' || ');
-      const features = item.features.join('; ');
       const applications = item.applications.join('; ');
+      const compactDesc =
+        !includeFullDetails && item.description.length > 180
+          ? `${item.description.slice(0, 177).trimEnd()}...`
+          : item.description;
 
-      return [
-        `PRODUCT: ${item.name}`,
-        `Category: ${item.category}`,
-        `Page Link: /products/${item.slug}`,
-        item.description ? `Description: ${item.description}` : '',
-        keySpecs ? `Key Specifications: ${keySpecs}` : '',
-        fullSpecs ? `Detailed Technical Specifications: ${fullSpecs}` : '',
-        features ? `Features: ${features}` : '',
+      const lines = [
+        `${item.name} (${item.category}) [/products/${item.slug}]`,
+        compactDesc ? `Summary: ${compactDesc}` : '',
+        keySpecs ? `Key Specs: ${keySpecs}` : '',
         applications ? `Applications: ${applications}` : '',
-      ]
-        .filter(Boolean)
-        .join('\n');
+      ];
+
+      if (includeFullDetails) {
+        const fullSpecs = item.fullSpecs
+          .map(
+            (group) =>
+              `${group.category}: ${group.items.map((spec) => `${spec.label}=${spec.value}`).join('; ')}`
+          )
+          .join(' || ');
+        const features = item.features.join('; ');
+
+        if (fullSpecs) lines.push(`Detailed Specs: ${fullSpecs}`);
+        if (features) lines.push(`Features: ${features}`);
+      }
+
+      return lines.filter(Boolean).join('\n');
     })
-    .join('\n\n---\n\n');
+    .join('\n\n');
 }

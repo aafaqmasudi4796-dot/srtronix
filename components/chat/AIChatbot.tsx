@@ -41,8 +41,8 @@ interface CatalogProductOption {
 
 type ActiveTab = 'chat' | 'quote';
 
-const MAX_MESSAGE_CHARS = 1000;
-const MAX_HISTORY_MESSAGES = 12;
+const MAX_MESSAGE_CHARS = 700;
+const MAX_HISTORY_MESSAGES = 6;
 
 const FALLBACK_PRODUCT_OPTIONS: CatalogProductOption[] = fallbackLocalCatalog.map((item) => ({
   id: item.id,
@@ -108,6 +108,7 @@ export function AIChatbot() {
   const [inputValue, setInputValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [streamingMessageId, setStreamingMessageId] = useState<string | null>(null);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const [showTooltip, setShowTooltip] = useState(true);
 
   // Server AI configuration & active catalog state
@@ -133,6 +134,8 @@ export function AIChatbot() {
   const inputRef = useRef<HTMLInputElement>(null);
   const dragBoundaryRef = useRef<HTMLDivElement>(null);
   const streamAbortRef = useRef<AbortController | null>(null);
+  const isSendingRef = useRef(false);
+  const isSubmittingQuoteRef = useRef(false);
   const dragControls = useDragControls();
 
   // Side-docking state: bottom-right default
@@ -262,14 +265,33 @@ export function AIChatbot() {
     return () => clearTimeout(timer);
   }, []);
 
+  // Live rate-limit cooldown timer
+  useEffect(() => {
+    if (cooldownSeconds <= 0) return;
+    const timer = setTimeout(() => {
+      setCooldownSeconds((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => clearTimeout(timer);
+  }, [cooldownSeconds]);
+
   const handleSendMessage = async (textToSend?: string) => {
     const rawText = (textToSend ?? inputValue).trim();
-    if (!rawText || isLoading || streamingMessageId) return;
+    if (
+      !rawText ||
+      isSendingRef.current ||
+      isLoading ||
+      Boolean(streamingMessageId) ||
+      cooldownSeconds > 0
+    ) {
+      return;
+    }
 
     if (rawText === 'Request a Quote for bulk / institutional orders') {
       setActiveTab('quote');
       return;
     }
+
+    isSendingRef.current = true;
 
     const text = rawText.slice(0, MAX_MESSAGE_CHARS);
 
@@ -310,9 +332,24 @@ export function AIChatbot() {
         let errorCode = '';
 
         try {
-          const errData = (await response.json()) as { error?: string; code?: string };
+          const errData = (await response.json()) as {
+            error?: string;
+            code?: string;
+            retryAfterSeconds?: number;
+          };
           if (errData.error) errorMessage = errData.error;
           if (errData.code) errorCode = errData.code;
+
+          if (response.status === 429) {
+            const headerRetry = Number(response.headers.get('Retry-After'));
+            const waitSecs =
+              typeof errData.retryAfterSeconds === 'number' && errData.retryAfterSeconds > 0
+                ? errData.retryAfterSeconds
+                : Number.isFinite(headerRetry) && headerRetry > 0
+                  ? Math.ceil(headerRetry)
+                  : 5;
+            setCooldownSeconds(Math.min(waitSecs, 120));
+          }
         } catch {
           // Ignore invalid JSON body
         }
@@ -407,6 +444,7 @@ export function AIChatbot() {
         },
       ]);
     } finally {
+      isSendingRef.current = false;
       setIsLoading(false);
       setStreamingMessageId(null);
       streamAbortRef.current = null;
@@ -415,6 +453,7 @@ export function AIChatbot() {
 
   const handleClearChat = () => {
     streamAbortRef.current?.abort();
+    isSendingRef.current = false;
     setIsLoading(false);
     setStreamingMessageId(null);
     setMessages([WELCOME_MESSAGE]);
@@ -424,6 +463,7 @@ export function AIChatbot() {
 
   const handleSubmitQuote = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmittingQuoteRef.current || isSubmittingQuote) return;
     setQuoteError(null);
 
     const parsedQty = Number.parseInt(quoteForm.quantity, 10);
@@ -437,6 +477,7 @@ export function AIChatbot() {
         (p) => p.id === quoteForm.selectedProductKey || p.slug === quoteForm.selectedProductKey
       ) ?? allQuoteProducts[0];
 
+    isSubmittingQuoteRef.current = true;
     setIsSubmittingQuote(true);
 
     try {
@@ -479,6 +520,7 @@ export function AIChatbot() {
           : 'Submission failed. Please try again or contact sales@srtronix.com.'
       );
     } finally {
+      isSubmittingQuoteRef.current = false;
       setIsSubmittingQuote(false);
     }
   };
@@ -1026,8 +1068,9 @@ export function AIChatbot() {
                       <button
                         key={idx}
                         type="button"
+                        disabled={cooldownSeconds > 0}
                         onClick={() => handleSendMessage(s)}
-                        className="text-[10px] text-slate-300 hover:text-white bg-slate-900/90 hover:bg-[#0f2a4a] border border-slate-800 hover:border-[#4A7EB8]/60 px-2 py-1 rounded-full transition-all text-left cursor-pointer"
+                        className="text-[10px] text-slate-300 hover:text-white bg-slate-900/90 hover:bg-[#0f2a4a] border border-slate-800 hover:border-[#4A7EB8]/60 px-2 py-1 rounded-full transition-all text-left cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                       >
                         {s}
                       </button>
@@ -1050,14 +1093,23 @@ export function AIChatbot() {
                       maxLength={MAX_MESSAGE_CHARS}
                       value={inputValue}
                       onChange={(e) => setInputValue(e.target.value)}
-                      placeholder="Ask about specs, comparisons, applications..."
-                      disabled={isLoading || Boolean(streamingMessageId)}
+                      placeholder={
+                        cooldownSeconds > 0
+                          ? `Rate limit cooldown (${cooldownSeconds}s)...`
+                          : 'Ask about specs, comparisons, applications...'
+                      }
+                      disabled={isLoading || Boolean(streamingMessageId) || cooldownSeconds > 0}
                       className="flex-1 bg-slate-900 text-white placeholder-slate-500 text-xs px-3 py-2 rounded-lg border border-slate-800 focus:border-[#4A7EB8] focus:outline-none focus:ring-1 focus:ring-[#4A7EB8] transition-all disabled:opacity-50"
                     />
 
                     <button
                       type="submit"
-                      disabled={!inputValue.trim() || isLoading || Boolean(streamingMessageId)}
+                      disabled={
+                        !inputValue.trim() ||
+                        isLoading ||
+                        Boolean(streamingMessageId) ||
+                        cooldownSeconds > 0
+                      }
                       aria-label="Send message"
                       className="flex items-center justify-center w-8 h-8 rounded-full bg-[#FF6B00] hover:bg-[#E55D00] text-white disabled:opacity-40 transition-all cursor-pointer shrink-0"
                     >
@@ -1067,9 +1119,11 @@ export function AIChatbot() {
 
                   <div className="mt-1.5 flex items-center justify-between text-[9px] text-slate-500 px-1">
                     <span>
-                      {remainingChars <= 200
-                        ? `${remainingChars} characters left`
-                        : 'SRTRONIX Instruments • Bengaluru'}
+                      {cooldownSeconds > 0
+                        ? `Rate limit cooldown: retry in ${cooldownSeconds}s`
+                        : remainingChars <= 150
+                          ? `${remainingChars} characters left`
+                          : 'SRTRONIX Instruments • Bengaluru'}
                     </span>
                     <a
                       href="https://wa.me/917022429004?text=Hello%20SRTRONIX,%20I%20would%20like%20to%20connect%20with%20a%20sales%20engineer."
