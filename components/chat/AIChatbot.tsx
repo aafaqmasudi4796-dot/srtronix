@@ -11,12 +11,9 @@ import {
   Trash2,
   Minimize2,
   ExternalLink,
-  Calculator,
   FileText,
   CheckCircle2,
-  Copy,
-  Check,
-  Info,
+  AlertTriangle,
   GripVertical,
   RotateCcw,
   Move,
@@ -24,55 +21,75 @@ import {
   ArrowRightToLine,
 } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/ui/WhatsAppButton';
+import { products as fallbackLocalCatalog } from '@/data/products';
 
 interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
   content: string;
   timestamp: string;
+  isSystemNotice?: boolean;
 }
 
-type ActiveTab = 'chat' | 'quotation' | 'enquiry';
+interface CatalogProductOption {
+  id: string;
+  isSupabaseRecord: boolean;
+  slug: string;
+  name: string;
+  category: string;
+}
 
-// Approved product catalog pricing list for the instant quotation builder
-const APPROVED_PRODUCTS = [
-  { id: 'electronic-smart-work-station', name: 'Smart Work Bench Station (5-in-1 Flagship)', price: 145000, category: 'Smart Workbench' },
-  { id: 'bench-oscilloscope-sds1102', name: 'Bench Oscilloscope SDS1102 (100MHz, 2-CH, 1GS/s)', price: 24900, category: 'Oscilloscopes' },
-  { id: 'handheld-oscilloscope-hds272s', name: 'Handheld Oscilloscope HDS272S (70MHz + DMM + Battery)', price: 28500, category: 'Oscilloscopes' },
-  { id: 'tablet-oscilloscope-tao3000', name: 'Tablet Oscilloscope TAO3000 (100MHz, 4-CH, Touch)', price: 68000, category: 'Oscilloscopes' },
-  { id: 'dc-power-supply-mps-200', name: 'DC Power Supply MPS-200 (30V/6A, Linear Low-Ripple)', price: 18500, category: 'DC Power Supplies' },
-  { id: '3-in-1-power-supply-spm3103', name: '3-in-1 Power Supply SPM3103 (30V/10A/300W + 4.5D DMM)', price: 32000, category: 'DC Power Supplies' },
-  { id: 'owon-lcr2000-series-lcr-meter', name: 'OWON LCR2000 LCR Meter (0.05% Accuracy, Handler)', price: 54000, category: 'LCR Meters' },
-  { id: 'waveform-generator-ag4151', name: 'Waveform Generator AG4151 (150MHz DDS, 400MS/s)', price: 42500, category: 'Waveform Generators' },
-  { id: 'clamp-multimeter-cm2100b', name: 'Clamp Multimeter CM2100B (0.1A–100A AC/DC True RMS)', price: 9800, category: 'Multimeters' },
-  { id: 'owon-oel85-series-dc-electronic-load', name: 'OWON OEL85 DC Electronic Load (5kHz Dynamic)', price: 48000, category: 'Electronic Loads' },
-  { id: 'owon-owh9800-series-power-meter', name: 'OWON OWH9800 Digital Power Meter (63rd Harmonics)', price: 62000, category: 'Power Meters' },
+type ActiveTab = 'chat' | 'quote';
+
+const MAX_MESSAGE_CHARS = 1000;
+const MAX_HISTORY_MESSAGES = 12;
+
+const FALLBACK_PRODUCT_OPTIONS: CatalogProductOption[] = fallbackLocalCatalog.map((item) => ({
+  id: item.id,
+  isSupabaseRecord: false,
+  slug: item.slug,
+  name: item.name,
+  category: item.category,
+}));
+
+const CUSTOM_PRODUCT_OPTIONS: CatalogProductOption[] = [
+  {
+    id: 'custom-turnkey-lab',
+    isSupabaseRecord: false,
+    slug: 'complete-turnkey-laboratory-setup',
+    name: 'Complete Turnkey Laboratory Setup',
+    category: 'Institutional Solutions',
+  },
+  {
+    id: 'custom-other-instrumentation',
+    isSupabaseRecord: false,
+    slug: 'custom-instrumentation',
+    name: 'Other / Custom Instrumentation Requirement',
+    category: 'Custom Requirements',
+  },
 ];
 
 const INITIAL_SUGGESTIONS = [
-  '🎯 Recommend an instrument for my lab',
-  '💰 Generate an instant proforma quotation',
-  '🔍 Explain oscilloscope bandwidth vs sample rate',
-  '⚡ Tell me about Smart Work Bench Station',
-  '📝 Submit an institutional RFQ enquiry',
-  '💬 Connect with sales on WhatsApp',
+  'Compare SDS1102 and TAO3000 oscilloscopes',
+  'Recommend instruments for an embedded R&D lab',
+  'Tell me about Smart Work Bench Station specs',
+  'Which power supply suits low-noise analog testing?',
+  'Request a Quote for bulk / institutional orders',
 ];
 
 const WELCOME_MESSAGE: ChatMessage = {
   id: 'welcome-1',
   role: 'assistant',
-  content: `👋 **Welcome to SRTRONIX Instruments 24/7 AI Sales & Engineering Desk!**
+  content: `Welcome to **SRTRONIX Instruments** AI Support & Product Desk.
 
-I am ready to assist you anytime:
-• **Answer Customer Questions 24/7:** Instrument details, warranty, delivery & support
-• **Recommend Instruments:** For academic universities, field repair, or R&D labs
-• **Explain Product Specifications:** Bandwidth, sample rate, True RMS & low ripple
-• **Generate Instant Quotations:** Based on approved catalog prices with 18% GST
-• **Collect Enquiries:** Direct RFQ submissions for official sales callback
-• **Connect to WhatsApp:** 1-click direct link to our Bengaluru engineering team
+I can assist you with:
+• **Instrument Specifications:** Detailed technical parameters, features, and applications
+• **Recommendations & Comparisons:** Matching SRTRONIX test gear to your lab or engineering requirements
+• **B2B & Institutional Quotations:** Request an official quote directly via the **Request a Quote** tab
 
-How can I help you today? Choose an option below or type your technical query!`,
+Ask any technical question below or select a suggested topic to get started.`,
   timestamp: 'Online',
+  isSystemNotice: true,
 };
 
 function createMessageId(prefix: string) {
@@ -90,40 +107,85 @@ export function AIChatbot() {
   const [messages, setMessages] = useState<ChatMessage[]>([WELCOME_MESSAGE]);
   const [inputValue, setInputValue] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [streamingMessageId, setStreamingMessageId] = useState<string | null>(null);
   const [showTooltip, setShowTooltip] = useState(true);
 
-  // Instant Quotation Builder State
-  const [selectedProduct, setSelectedProduct] = useState(APPROVED_PRODUCTS[0].id);
-  const [quoteQty, setQuoteQty] = useState(1);
-  const [quoteItems, setQuoteItems] = useState<Array<{ id: string; name: string; price: number; qty: number }>>([
-    { id: APPROVED_PRODUCTS[1].id, name: APPROVED_PRODUCTS[1].name, price: APPROVED_PRODUCTS[1].price, qty: 2 },
-    { id: APPROVED_PRODUCTS[4].id, name: APPROVED_PRODUCTS[4].name, price: APPROVED_PRODUCTS[4].price, qty: 1 },
-  ]);
-  const [quoteCopied, setQuoteCopied] = useState(false);
+  // Server AI configuration & active catalog state
+  const [aiConfigured, setAiConfigured] = useState<boolean | null>(null);
+  const [catalogOptions, setCatalogOptions] = useState<CatalogProductOption[]>(FALLBACK_PRODUCT_OPTIONS);
 
-  // Enquiry Form State
-  const [enquiryForm, setEnquiryForm] = useState({
-    fullName: '',
-    phone: '',
+  // Request a Quote Form State (saved via POST /api/enquiries -> Supabase enquiries)
+  const [quoteForm, setQuoteForm] = useState({
+    customerName: '',
     email: '',
-    company: '',
-    product: 'Smart Work Bench Station',
+    phone: '',
+    companyName: '',
+    selectedProductKey: FALLBACK_PRODUCT_OPTIONS[0]?.id ?? '',
+    quantity: '1',
     message: '',
+    website: '', // honeypot
   });
-  const [isSubmittingEnquiry, setIsSubmittingEnquiry] = useState(false);
-  const [enquirySuccessRef, setEnquirySuccessRef] = useState<string | null>(null);
-  const [enquiryError, setEnquiryError] = useState<string | null>(null);
+  const [isSubmittingQuote, setIsSubmittingQuote] = useState(false);
+  const [quoteSuccessRef, setQuoteSuccessRef] = useState<string | null>(null);
+  const [quoteError, setQuoteError] = useState<string | null>(null);
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const dragBoundaryRef = useRef<HTMLDivElement>(null);
+  const streamAbortRef = useRef<AbortController | null>(null);
   const dragControls = useDragControls();
 
-  // Side-docking state: never allow chatbot to stay in center
+  // Side-docking state: bottom-right default
   const [dockSide, setDockSide] = useState<'right' | 'left'>('right');
   const [launcherY, setLauncherY] = useState(0);
   const [windowY, setWindowY] = useState(0);
   const [dragResetKey, setDragResetKey] = useState(0);
+
+  // Load live catalog options and refresh AI status while unconfigured
+  useEffect(() => {
+    if (aiConfigured === true) return;
+    let cancelled = false;
+    async function loadChatbotMetadata() {
+      try {
+        const res = await fetch('/api/chat', { method: 'GET' });
+        if (!res.ok) return;
+        const data = (await res.json()) as {
+          aiConfigured?: boolean;
+          products?: CatalogProductOption[];
+        };
+        if (cancelled) return;
+
+        if (typeof data.aiConfigured === 'boolean') {
+          setAiConfigured(data.aiConfigured);
+        }
+
+        if (Array.isArray(data.products) && data.products.length > 0) {
+          setCatalogOptions(data.products);
+          setQuoteForm((prev) => {
+            const exists = [...data.products!, ...CUSTOM_PRODUCT_OPTIONS].some(
+              (item) => item.id === prev.selectedProductKey || item.slug === prev.selectedProductKey
+            );
+            return exists
+              ? prev
+              : { ...prev, selectedProductKey: data.products![0].id };
+          });
+        }
+      } catch {
+        // Keep initial fallback product list silently
+      }
+    }
+
+    loadChatbotMetadata();
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen, aiConfigured]);
+
+  useEffect(() => {
+    return () => {
+      streamAbortRef.current?.abort();
+    };
+  }, []);
 
   const handleResetPosition = () => {
     setDockSide('right');
@@ -137,14 +199,12 @@ export function AIChatbot() {
     setDragResetKey((k) => k + 1);
   };
 
-  // When drag ends on launcher, magnetic-snap to nearest side (never stays in center)
   const handleLauncherDragEnd = (
     _event: MouseEvent | TouchEvent | PointerEvent,
     info: { point: { x: number; y: number }; offset: { x: number; y: number } }
   ) => {
     if (typeof window === 'undefined') return;
     const screenMid = window.innerWidth / 2;
-    // Disallow staying in center: snap to whichever side it was dragged towards
     const targetSide: 'left' | 'right' = info.point.x < screenMid ? 'left' : 'right';
     setDockSide(targetSide);
 
@@ -157,14 +217,12 @@ export function AIChatbot() {
     setDragResetKey((k) => k + 1);
   };
 
-  // When drag ends on chat window, magnetic-snap to nearest side (never stays in center)
   const handleWindowDragEnd = (
     _event: MouseEvent | TouchEvent | PointerEvent,
     info: { point: { x: number; y: number }; offset: { x: number; y: number } }
   ) => {
     if (typeof window === 'undefined') return;
     const screenMid = window.innerWidth / 2;
-    // Disallow staying in center: snap to nearest side
     const targetSide: 'left' | 'right' = info.point.x < screenMid ? 'left' : 'right';
     setDockSide(targetSide);
 
@@ -205,22 +263,15 @@ export function AIChatbot() {
   }, []);
 
   const handleSendMessage = async (textToSend?: string) => {
-    const text = (textToSend || inputValue).trim();
-    if (!text || isLoading) return;
+    const rawText = (textToSend ?? inputValue).trim();
+    if (!rawText || isLoading || streamingMessageId) return;
 
-    // Check if user clicked quick shortcut for quote or enquiry tabs
-    if (text.includes('Generate an instant proforma quotation') || text.toLowerCase() === 'quotation' || text.toLowerCase() === 'quote') {
-      setActiveTab('quotation');
+    if (rawText === 'Request a Quote for bulk / institutional orders') {
+      setActiveTab('quote');
       return;
     }
-    if (text.includes('Submit an institutional RFQ enquiry') || text.toLowerCase() === 'enquiry') {
-      setActiveTab('enquiry');
-      return;
-    }
-    if (text.includes('Connect with sales on WhatsApp')) {
-      window.open('https://wa.me/917022429004?text=Hello%20SRTRONIX,%20I%20am%20chatting%20from%20your%20website%20and%20need%20assistance.', '_blank');
-      return;
-    }
+
+    const text = rawText.slice(0, MAX_MESSAGE_CHARS);
 
     const userMsg: ChatMessage = {
       id: createMessageId('user'),
@@ -229,276 +280,380 @@ export function AIChatbot() {
       timestamp: getFormattedTime(),
     };
 
-    const newMessages = [...messages, userMsg];
-    setMessages(newMessages);
-    setInputValue('');
+    const nextMessages = [...messages, userMsg];
+    const conversationPayload = nextMessages
+      .filter((m) => !m.isSystemNotice)
+      .slice(-MAX_HISTORY_MESSAGES)
+      .map((m) => ({ role: m.role, content: m.content }));
+
+    setMessages(nextMessages);
+    if (!textToSend) {
+      setInputValue('');
+    }
     setIsLoading(true);
+
+    streamAbortRef.current?.abort();
+    const abortController = new AbortController();
+    streamAbortRef.current = abortController;
 
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          messages: newMessages.map((m) => ({ role: m.role, content: m.content })),
-        }),
+        body: JSON.stringify({ messages: conversationPayload }),
+        signal: abortController.signal,
       });
 
       if (!response.ok) {
-        throw new Error('Failed to generate response');
+        let errorMessage =
+          'Unable to complete your request right now. Please try again or submit a Request a Quote.';
+        let errorCode = '';
+
+        try {
+          const errData = (await response.json()) as { error?: string; code?: string };
+          if (errData.error) errorMessage = errData.error;
+          if (errData.code) errorCode = errData.code;
+        } catch {
+          // Ignore invalid JSON body
+        }
+
+        if (errorCode === 'GROQ_NOT_CONFIGURED' || errorCode === 'GROQ_AUTH_ERROR') {
+          setAiConfigured(false);
+        }
+
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: createMessageId('ai-err'),
+            role: 'assistant',
+            content: errorMessage,
+            timestamp: getFormattedTime(),
+            isSystemNotice: true,
+          },
+        ]);
+        return;
       }
 
-      const data = await response.json();
-      const aiReply = data.reply || 'Thank you for your question. Our engineering desk is available to assist you directly.';
+      if (!response.body) {
+        throw new Error('Empty response stream.');
+      }
 
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: `ai-${Date.now()}`,
-          role: 'assistant',
-          content: aiReply,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        },
-      ]);
+      setAiConfigured(true);
+
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      const assistantId = createMessageId('ai');
+      let bubbleCreated = false;
+
+      const appendChunk = (chunkText: string) => {
+        if (!chunkText) return;
+        if (!bubbleCreated) {
+          bubbleCreated = true;
+          setIsLoading(false);
+          setStreamingMessageId(assistantId);
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: assistantId,
+              role: 'assistant',
+              content: chunkText,
+              timestamp: getFormattedTime(),
+            },
+          ]);
+        } else {
+          setMessages((prev) =>
+            prev.map((m) =>
+              m.id === assistantId ? { ...m, content: `${m.content}${chunkText}` } : m
+            )
+          );
+        }
+      };
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        appendChunk(decoder.decode(value, { stream: true }));
+      }
+
+      appendChunk(decoder.decode());
+
+      if (!bubbleCreated) {
+        setMessages((prev) => [
+          ...prev,
+          {
+            id: createMessageId('ai-empty'),
+            role: 'assistant',
+            content:
+              'I could not generate a response for that query. Please rephrase your question or use the **Request a Quote** tab.',
+            timestamp: getFormattedTime(),
+            isSystemNotice: true,
+          },
+        ]);
+      }
     } catch (err) {
-      console.error('Chat error:', err);
+      if ((err as { name?: string })?.name === 'AbortError') {
+        return;
+      }
+      console.error('Chat streaming error:', err);
       setMessages((prev) => [
         ...prev,
         {
-          id: `ai-err-${Date.now()}`,
+          id: createMessageId('ai-err'),
           role: 'assistant',
-          content: `I encountered a momentary connection issue. You can reach our technical engineering team directly via [WhatsApp (+91 70224 29004)](https://wa.me/917022429004) or submit an [Official Inquiry](/contact#inquire).`,
-          timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          content:
+            'A connection issue occurred while reaching the AI service. You can retry shortly, submit a **Request a Quote**, or reach SRTRONIX on [WhatsApp (+91 70224 29004)](https://wa.me/917022429004).',
+          timestamp: getFormattedTime(),
+          isSystemNotice: true,
         },
       ]);
     } finally {
       setIsLoading(false);
+      setStreamingMessageId(null);
+      streamAbortRef.current = null;
     }
   };
 
   const handleClearChat = () => {
-    setMessages([
-      {
-        id: `welcome-${Date.now()}`,
-        role: 'assistant',
-        content: `Chat history cleared. How can I assist you with **SRTRONIX** instruments today?`,
-        timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      },
-    ]);
+    streamAbortRef.current?.abort();
+    setIsLoading(false);
+    setStreamingMessageId(null);
+    setMessages([WELCOME_MESSAGE]);
   };
 
-  // Add Item to Quotation Calculator
-  const handleAddQuoteItem = () => {
-    const prod = APPROVED_PRODUCTS.find((p) => p.id === selectedProduct);
-    if (!prod) return;
+  const allQuoteProducts = [...catalogOptions, ...CUSTOM_PRODUCT_OPTIONS];
 
-    setQuoteItems((prev) => {
-      const existing = prev.find((item) => item.id === prod.id);
-      if (existing) {
-        return prev.map((item) =>
-          item.id === prod.id ? { ...item, qty: item.qty + quoteQty } : item
-        );
-      }
-      return [...prev, { id: prod.id, name: prod.name, price: prod.price, qty: quoteQty }];
-    });
-  };
-
-  // Remove Item from Quotation Calculator
-  const handleRemoveQuoteItem = (id: string) => {
-    setQuoteItems((prev) => prev.filter((it) => it.id !== id));
-  };
-
-  // Quotation Calculations
-  const quoteSubtotal = quoteItems.reduce((sum, item) => sum + item.price * item.qty, 0);
-  const totalUnits = quoteItems.reduce((sum, item) => sum + item.qty, 0);
-  const quoteDiscountPercent = totalUnits >= 10 ? 10 : totalUnits >= 3 ? 5 : 0;
-  const quoteDiscountAmount = Math.round((quoteSubtotal * quoteDiscountPercent) / 100);
-  const quoteTaxable = quoteSubtotal - quoteDiscountAmount;
-  const quoteGst = Math.round(quoteTaxable * 0.18);
-  const quoteTotal = quoteTaxable + quoteGst;
-  const [currentQuoteRef] = useState(() => 'SRT-QT-849201');
-
-  // Copy Quotation to Clipboard
-  const handleCopyQuote = () => {
-    const textSummary = `SRTRONIX INSTRUMENTS - OFFICIAL QUOTATION (${currentQuoteRef})
-Date: ${new Date().toLocaleDateString('en-IN')}
-Validity: 30 Days
-
-ITEMS:
-${quoteItems.map((it, i) => `${i + 1}. ${it.name} | Unit: ₹${it.price.toLocaleString('en-IN')} | Qty: ${it.qty} | Amt: ₹${(it.price * it.qty).toLocaleString('en-IN')}`).join('\n')}
-
-Subtotal (Ex-Factory): ₹${quoteSubtotal.toLocaleString('en-IN')}
-${quoteDiscountPercent > 0 ? `Volume Discount (${quoteDiscountPercent}%): -₹${quoteDiscountAmount.toLocaleString('en-IN')}\nTaxable Amount: ₹${quoteTaxable.toLocaleString('en-IN')}\n` : ''}GST @ 18%: ₹${quoteGst.toLocaleString('en-IN')}
-GRAND TOTAL: ₹${quoteTotal.toLocaleString('en-IN')} (INR)
-
-Includes: Standard Manufacturer Support & Factory Calibration Check.
-Contact: +91 70224 29004 | sales@srtronix.com`;
-
-    navigator.clipboard.writeText(textSummary);
-    setQuoteCopied(true);
-    setTimeout(() => setQuoteCopied(false), 2500);
-  };
-
-  // WhatsApp link for quotation
-  const quoteWhatsAppUrl = `https://wa.me/917022429004?text=${encodeURIComponent(
-    `Hello SRTRONIX Sales Team,\nI have generated Quotation Reference: ${currentQuoteRef} on your website for ₹${quoteTotal.toLocaleString('en-IN')} (incl. 18% GST).\nPlease provide official proforma invoice and dispatch confirmation.`
-  )}`;
-
-  // Submit Enquiry
-  const handleSubmitEnquiry = async (e: React.FormEvent) => {
+  const handleSubmitQuote = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!enquiryForm.fullName || !enquiryForm.phone || !enquiryForm.email || !enquiryForm.company) {
-      setEnquiryError('Please fill in all required fields.');
+    setQuoteError(null);
+
+    const parsedQty = Number.parseInt(quoteForm.quantity, 10);
+    if (!Number.isInteger(parsedQty) || parsedQty < 1) {
+      setQuoteError('Please enter a valid required quantity (minimum 1).');
       return;
     }
 
-    setIsSubmittingEnquiry(true);
-    setEnquiryError(null);
+    const chosenProduct =
+      allQuoteProducts.find(
+        (p) => p.id === quoteForm.selectedProductKey || p.slug === quoteForm.selectedProductKey
+      ) ?? allQuoteProducts[0];
+
+    setIsSubmittingQuote(true);
 
     try {
-      const res = await fetch('/api/contact', {
+      const res = await fetch('/api/enquiries', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          fullName: enquiryForm.fullName,
-          company: enquiryForm.company,
-          email: enquiryForm.email,
-          phone: enquiryForm.phone,
-          product: enquiryForm.product,
-          inquiryType: 'Chatbot RFQ Lead',
-          message: enquiryForm.message || 'Customer requested callback & quote via 24/7 AI Chatbot.',
+          customerName: quoteForm.customerName,
+          email: quoteForm.email,
+          phone: quoteForm.phone,
+          companyName: quoteForm.companyName,
+          productId: chosenProduct?.isSupabaseRecord ? chosenProduct.id : chosenProduct?.slug,
+          productName: chosenProduct?.name || 'SRTRONIX Instrumentation',
+          quantity: parsedQty,
+          message: quoteForm.message,
+          website: quoteForm.website,
         }),
       });
 
-      const data = await res.json();
+      const data = (await res.json()) as { error?: string; reference?: string };
       if (!res.ok) {
-        throw new Error(data.error || 'Failed to submit enquiry');
+        throw new Error(data.error || 'Failed to submit quotation request.');
       }
 
-      setEnquirySuccessRef(data.reference || `SRT-${Date.now().toString(36).toUpperCase()}`);
+      setQuoteSuccessRef(data.reference || `SRT-RFQ-${Date.now().toString(36).toUpperCase()}`);
+      setQuoteForm((prev) => ({
+        ...prev,
+        customerName: '',
+        email: '',
+        phone: '',
+        companyName: '',
+        quantity: '1',
+        message: '',
+        website: '',
+      }));
     } catch (err: unknown) {
-      setEnquiryError(err instanceof Error ? err.message : 'Submission failed. Please try again or message on WhatsApp.');
+      setQuoteError(
+        err instanceof Error
+          ? err.message
+          : 'Submission failed. Please try again or contact sales@srtronix.com.'
+      );
     } finally {
-      setIsSubmittingEnquiry(false);
+      setIsSubmittingQuote(false);
     }
   };
 
-  // Helper to format basic markdown, tables, links, bold text, and lists
+  // Render Markdown headings, tables, bullets, bold text, and links safely
+  const renderInlineFormatting = (lineText: string) => {
+    const parts: React.ReactNode[] = [];
+    const linkRegex = /\[([^\]]+)\]\(([^)]+)\)/g;
+    let lastIndex = 0;
+    let match: RegExpExecArray | null;
+
+    while ((match = linkRegex.exec(lineText)) !== null) {
+      if (match.index > lastIndex) {
+        parts.push(lineText.substring(lastIndex, match.index));
+      }
+
+      const linkLabel = match[1];
+      const linkHref = match[2];
+      const isExternal = linkHref.startsWith('http');
+
+      parts.push(
+        isExternal ? (
+          <a
+            key={`lnk-${match.index}`}
+            href={linkHref}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-semibold text-[#7bb0ed] hover:text-white underline decoration-[#4A7EB8] hover:decoration-white transition-colors inline-flex items-center gap-0.5"
+          >
+            <span>{linkLabel}</span>
+            <ExternalLink className="w-2.5 h-2.5 inline" />
+          </a>
+        ) : (
+          <Link
+            key={`lnk-${match.index}`}
+            href={linkHref}
+            onClick={() => setIsOpen(false)}
+            className="font-semibold text-[#7bb0ed] hover:text-white underline decoration-[#4A7EB8] hover:decoration-white transition-colors"
+          >
+            {linkLabel}
+          </Link>
+        )
+      );
+
+      lastIndex = linkRegex.lastIndex;
+    }
+
+    if (lastIndex < lineText.length) {
+      parts.push(lineText.substring(lastIndex));
+    }
+
+    return parts.map((part, pIdx) => {
+      if (typeof part !== 'string') return part;
+
+      const boldParts = part.split(/\*\*([^*]+)\*\*/g);
+      return boldParts.map((bPart, bIdx) =>
+        bIdx % 2 === 1 ? (
+          <strong key={`${pIdx}-${bIdx}`} className="text-white font-semibold">
+            {bPart}
+          </strong>
+        ) : (
+          bPart
+        )
+      );
+    });
+  };
+
   const renderFormattedContent = (content: string) => {
     const lines = content.split('\n');
+    const blocks: React.ReactNode[] = [];
+    let i = 0;
 
-    return (
-      <div className="space-y-2 text-[13px] leading-relaxed">
-        {lines.map((line, idx) => {
-          if (!line.trim()) return <div key={idx} className="h-1" />;
+    while (i < lines.length) {
+      const line = lines[i];
 
-          // Header
-          if (line.startsWith('### ')) {
-            return (
-              <h4 key={idx} className="font-bold text-white text-sm pt-1 border-b border-white/10 pb-1">
-                {line.replace('### ', '')}
-              </h4>
-            );
-          }
+      if (!line.trim()) {
+        blocks.push(<div key={`sp-${i}`} className="h-1" />);
+        i += 1;
+        continue;
+      }
 
-          // Markdown Table row
-          if (line.startsWith('|') && line.endsWith('|')) {
-            const cells = line.split('|').filter((c) => c.trim().length > 0);
-            if (line.includes('---')) return null; // Skip table header separator line
+      // Group contiguous Markdown table lines into a responsive scrollable table
+      if (line.trim().startsWith('|') && line.trim().endsWith('|')) {
+        const tableLines: string[] = [];
+        while (
+          i < lines.length &&
+          lines[i].trim().startsWith('|') &&
+          lines[i].trim().endsWith('|')
+        ) {
+          tableLines.push(lines[i].trim());
+          i += 1;
+        }
 
-            return (
-              <div key={idx} className="grid grid-cols-3 gap-1 bg-slate-950/60 p-1.5 rounded text-[11px] border border-white/5 font-mono">
-                {cells.map((cell, cIdx) => (
-                  <span key={cIdx} className={`${cIdx === 0 ? 'col-span-1 text-slate-300' : 'text-right text-slate-200 font-semibold'}`}>
-                    {cell.trim()}
-                  </span>
-                ))}
-              </div>
-            );
-          }
-
-          // Bullet points
-          const isBullet = line.startsWith('• ') || line.startsWith('- ');
-          const lineText = isBullet ? line.substring(2) : line;
-
-          // Parse markdown bold and links [text](url)
-          const parts = [];
-          const linkRegex = /\[([^\]]+)\]\(([^)]+)\)/g;
-          let lastIndex = 0;
-          let match;
-
-          while ((match = linkRegex.exec(lineText)) !== null) {
-            if (match.index > lastIndex) {
-              parts.push(lineText.substring(lastIndex, match.index));
-            }
-
-            const linkLabel = match[1];
-            const linkHref = match[2];
-            const isExternal = linkHref.startsWith('http');
-
-            parts.push(
-              isExternal ? (
-                <a
-                  key={match.index}
-                  href={linkHref}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="font-semibold text-[#7bb0ed] hover:text-white underline decoration-[#4A7EB8] hover:decoration-white transition-colors inline-flex items-center gap-0.5"
-                >
-                  <span>{linkLabel}</span>
-                  <ExternalLink className="w-2.5 h-2.5 inline" />
-                </a>
-              ) : (
-                <Link
-                  key={match.index}
-                  href={linkHref}
-                  onClick={() => setIsOpen(false)}
-                  className="font-semibold text-[#7bb0ed] hover:text-white underline decoration-[#4A7EB8] hover:decoration-white transition-colors"
-                >
-                  {linkLabel}
-                </Link>
-              )
-            );
-
-            lastIndex = linkRegex.lastIndex;
-          }
-
-          if (lastIndex < lineText.length) {
-            parts.push(lineText.substring(lastIndex));
-          }
-
-          // Render bold within plain text parts
-          const renderedParts = parts.map((part, pIdx) => {
-            if (typeof part !== 'string') return part;
-
-            const boldParts = part.split(/\*\*([^*]+)\*\*/g);
-            return boldParts.map((bPart, bIdx) =>
-              bIdx % 2 === 1 ? (
-                <strong key={`${pIdx}-${bIdx}`} className="text-white font-semibold">
-                  {bPart}
-                </strong>
-              ) : (
-                bPart
-              )
-            );
-          });
-
-          return (
-            <p key={idx} className={isBullet ? 'flex items-start gap-2 pl-1' : ''}>
-              {isBullet && <span className="text-[#7bb0ed] font-bold select-none">•</span>}
-              <span className="flex-1">{renderedParts}</span>
-            </p>
+        const parsedRows = tableLines
+          .filter((row) => !/^\|[\s:-]+(\|[\s:-]+)*\|$/.test(row))
+          .map((row) =>
+            row
+              .split('|')
+              .slice(1, -1)
+              .map((cell) => cell.trim())
           );
-        })}
-      </div>
-    );
+
+        if (parsedRows.length > 0) {
+          const [headerRow, ...bodyRows] = parsedRows;
+          blocks.push(
+            <div
+              key={`tbl-${i}`}
+              className="overflow-x-auto rounded-lg border border-white/10 bg-slate-950/70"
+            >
+              <table className="w-full text-left border-collapse text-[11px]">
+                <thead>
+                  <tr className="border-b border-white/10 bg-slate-900/90 text-slate-200">
+                    {headerRow.map((cell, cIdx) => (
+                      <th key={cIdx} className="px-2 py-1.5 font-semibold whitespace-nowrap">
+                        {renderInlineFormatting(cell)}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody>
+                  {bodyRows.map((row, rIdx) => (
+                    <tr key={rIdx} className="border-b border-white/5 last:border-b-0">
+                      {row.map((cell, cIdx) => (
+                        <td key={cIdx} className="px-2 py-1.5 text-slate-300 align-top">
+                          {renderInlineFormatting(cell)}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          );
+        }
+        continue;
+      }
+
+      if (line.startsWith('### ') || line.startsWith('## ')) {
+        const cleanHeading = line.replace(/^#{2,3}\s+/, '');
+        blocks.push(
+          <h4 key={`h-${i}`} className="font-bold text-white text-sm pt-1 border-b border-white/10 pb-1">
+            {renderInlineFormatting(cleanHeading)}
+          </h4>
+        );
+        i += 1;
+        continue;
+      }
+
+      const isBullet = line.startsWith('• ') || line.startsWith('- ') || line.startsWith('* ');
+      const lineText = isBullet ? line.substring(2) : line;
+
+      blocks.push(
+        <p key={`p-${i}`} className={isBullet ? 'flex items-start gap-2 pl-1' : ''}>
+          {isBullet && <span className="text-[#FF8A33] font-bold select-none">•</span>}
+          <span className="flex-1">{renderInlineFormatting(lineText)}</span>
+        </p>
+      );
+      i += 1;
+    }
+
+    return <div className="space-y-2 text-[13px] leading-relaxed">{blocks}</div>;
   };
+
+  const remainingChars = MAX_MESSAGE_CHARS - inputValue.length;
 
   return (
     <>
       {/* VIEWPORT BOUNDARY REFERENCE FOR DRAG CONSTRAINTS */}
-      <div ref={dragBoundaryRef} className="fixed inset-3 sm:inset-5 pointer-events-none z-30" aria-hidden="true" />
+      <div
+        ref={dragBoundaryRef}
+        className="fixed inset-3 sm:inset-5 pointer-events-none z-30"
+        aria-hidden="true"
+      />
 
-      {/* FLOATING ACTION LAUNCHER (Side-Docked, Never Stays in Center) */}
+      {/* FLOATING ACTION LAUNCHER (Default Bottom-Right) */}
       <motion.div
         key={`launcher-${dockSide}-${dragResetKey}`}
         drag
@@ -512,7 +667,6 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
           dockSide === 'right' ? 'right-4 sm:right-5 items-end' : 'left-4 sm:left-5 items-start'
         } z-50 flex flex-col cursor-grab active:cursor-grabbing select-none`}
       >
-        {/* Teaser Tooltip Bubble */}
         <AnimatePresence>
           {!isOpen && showTooltip && !hasOpenedBefore && (
             <motion.div
@@ -527,8 +681,12 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
             >
               <div className="w-1.5 h-1.5 rounded-full bg-[#FF6B00] animate-ping shrink-0" />
               <div className="flex-1">
-                <span className="font-semibold block text-[10px] text-[#FF8A33]">24/7 AI Technical Assistant</span>
-                <span className="text-[9px] text-neutral-400">Side-Docked • Drag along edge</span>
+                <span className="font-semibold block text-[10px] text-[#FF8A33]">
+                  SRTRONIX AI Assistant
+                </span>
+                <span className="text-[9px] text-neutral-400">
+                  Specs, comparisons &amp; B2B quotes
+                </span>
               </div>
               <button
                 type="button"
@@ -545,7 +703,6 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
           )}
         </AnimatePresence>
 
-        {/* Circular Launch Toggle Button - Compact Sleek 48px (Black + Nuvio Orange) */}
         <motion.button
           type="button"
           onClick={() => setIsOpen((prev) => !prev)}
@@ -554,13 +711,11 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
           aria-label={isOpen ? 'Close AI Assistant' : 'Open AI Assistant'}
           className="relative group flex items-center justify-center w-12 h-12 rounded-full bg-black text-white shadow-xl shadow-black/70 border-2 border-[#FF6B00] hover:bg-[#FF6B00] transition-all cursor-pointer"
         >
-          {/* Drag Indicator Tooltip on Hover */}
           <div className="absolute -top-7 bg-[#0E0E12] text-white text-[10px] px-2.5 py-0.5 rounded-full border border-white/15 opacity-0 group-hover:opacity-100 transition-opacity flex items-center gap-1 pointer-events-none whitespace-nowrap shadow-md">
             <Move className="w-2.5 h-2.5 text-[#FF8A33]" />
             <span>Drag edge</span>
           </div>
 
-          {/* Subtle Outer Radar Ping */}
           <span className="absolute -inset-1 rounded-full bg-[#FF6B00]/25 blur-xs animate-pulse pointer-events-none" />
 
           <AnimatePresence mode="wait">
@@ -586,14 +741,20 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
                 <span className="text-[13px] font-black tracking-wider uppercase text-white font-mono drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)]">
                   Ask
                 </span>
-                <span className="absolute -top-1.5 -right-2 w-2 h-2 rounded-full bg-emerald-400 border border-slate-900 animate-pulse shadow-[0_0_6px_#34d399]" />
+                <span
+                  className={`absolute -top-1.5 -right-2 w-2 h-2 rounded-full border border-slate-900 animate-pulse ${
+                    aiConfigured === false
+                      ? 'bg-amber-400 shadow-[0_0_6px_#fbbf24]'
+                      : 'bg-emerald-400 shadow-[0_0_6px_#34d399]'
+                  }`}
+                />
               </motion.div>
             )}
           </AnimatePresence>
         </motion.button>
       </motion.div>
 
-      {/* CHAT WINDOW (Compact Side-Docked Floating Pane) */}
+      {/* CHAT WINDOW */}
       <AnimatePresence>
         {isOpen && (
           <motion.div
@@ -606,7 +767,11 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
             dragMomentum={false}
             onDragEnd={handleWindowDragEnd}
             style={{ y: windowY }}
-            whileDrag={{ scale: 1.01, boxShadow: '0 30px 60px -12px rgba(0,0,0,0.95), 0 0 25px rgba(74,126,184,0.4)' }}
+            whileDrag={{
+              scale: 1.01,
+              boxShadow:
+                '0 30px 60px -12px rgba(0,0,0,0.95), 0 0 25px rgba(74,126,184,0.4)',
+            }}
             initial={{ opacity: 0, y: windowY + 25, scale: 0.94 }}
             animate={{ opacity: 1, y: windowY, scale: 1 }}
             exit={{ opacity: 0, y: windowY + 25, scale: 0.94 }}
@@ -615,43 +780,54 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
               dockSide === 'right'
                 ? 'right-3 sm:right-5 left-3 sm:left-auto'
                 : 'left-3 sm:left-5 right-3 sm:right-auto'
-            } z-50 w-[calc(100vw-1.5rem)] sm:w-[370px] h-[510px] max-h-[82dvh] flex flex-col rounded-3xl overflow-hidden border border-white/15 bg-[#0A0A0E]/98 backdrop-blur-2xl shadow-2xl shadow-black text-slate-200`}
+            } z-50 w-[calc(100vw-1.5rem)] sm:w-[385px] h-[530px] max-h-[84dvh] flex flex-col rounded-3xl overflow-hidden border border-white/15 bg-[#0A0A0E]/98 backdrop-blur-2xl shadow-2xl shadow-black text-slate-200`}
           >
-            {/* CHAT HEADER - DRAGGABLE BAR */}
+            {/* CHAT HEADER */}
             <div
               onPointerDown={(e) => {
                 if ((e.target as HTMLElement).closest('button, a, select, input, textarea')) return;
                 dragControls.start(e);
               }}
               className="px-3.5 py-2.5 bg-gradient-to-r from-[#111827] via-[#0B1938] to-[#111827] border-b border-white/10 flex items-center justify-between shrink-0 cursor-grab active:cursor-grabbing select-none"
-              title="Click and drag header to move up/down or snap to opposite side"
+              title="Drag header to move up/down or switch side"
             >
               <div className="flex items-center gap-2">
-                <div className="flex items-center justify-center p-0.5 rounded text-slate-400 hover:text-white transition-colors cursor-grab" title="Drag to move along side or switch sides">
+                <div className="flex items-center justify-center p-0.5 rounded text-slate-400 hover:text-white transition-colors cursor-grab">
                   <GripVertical className="w-3.5 h-3.5 text-slate-400/80" />
                 </div>
 
                 <div className="relative flex items-center justify-center px-2 h-7 rounded-lg bg-[#FF6B00] shadow-md">
-                  <span className="text-[10px] font-black uppercase text-white font-mono tracking-wider">Ask</span>
-                  <span className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full bg-emerald-400 border border-[#111827]" />
+                  <span className="text-[10px] font-black uppercase text-white font-mono tracking-wider">
+                    SRT
+                  </span>
+                  <span
+                    className={`absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full border border-[#111827] ${
+                      aiConfigured === false ? 'bg-amber-400' : 'bg-emerald-400'
+                    }`}
+                  />
                 </div>
                 <div>
                   <div className="flex items-center gap-1.5">
-                    <h3 className="text-xs sm:text-sm font-bold text-white tracking-wide">SRTRONIX AI</h3>
-                    <span className="px-1.5 py-0.2 rounded bg-cyan-400/20 text-cyan-300 text-[9px] font-mono font-semibold">
-                      Online
+                    <h3 className="text-xs sm:text-sm font-bold text-white tracking-wide">
+                      SRTRONIX AI
+                    </h3>
+                    <span
+                      className={`px-1.5 py-0.2 rounded text-[9px] font-mono font-semibold ${
+                        aiConfigured === false
+                          ? 'bg-amber-500/20 text-amber-300'
+                          : 'bg-cyan-400/20 text-cyan-300'
+                      }`}
+                    >
+                      {aiConfigured === false ? 'Setup Pending' : 'Product Assistant'}
                     </span>
                   </div>
-                  <p className="text-[9px] text-slate-300 flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                    <span>Docked {dockSide === 'right' ? 'Right' : 'Left'}</span>
+                  <p className="text-[9px] text-slate-300">
+                    Technical Support &amp; B2B Quotations
                   </p>
                 </div>
               </div>
 
-              {/* Header Action Icons */}
               <div className="flex items-center gap-1 text-slate-300">
-                {/* Switch Side Button (Dock Left / Dock Right) */}
                 <button
                   type="button"
                   onClick={toggleDockSide}
@@ -666,11 +842,10 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
                   )}
                 </button>
 
-                {/* Reset Position Button */}
                 <button
                   type="button"
                   onClick={handleResetPosition}
-                  title="Reset to default bottom-right"
+                  title="Reset to bottom-right"
                   aria-label="Reset window position"
                   className="p-1 rounded-md hover:bg-white/10 hover:text-white transition-colors cursor-pointer text-slate-300"
                 >
@@ -678,7 +853,7 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
                 </button>
 
                 <a
-                  href="https://wa.me/917022429004?text=Hello%20SRTRONIX%20Team,%20I%20am%20chatting%20from%20your%20website%20and%20would%20like%20to%20connect."
+                  href="https://wa.me/917022429004?text=Hello%20SRTRONIX%20Team,%20I%20am%20visiting%20your%20website%20and%20would%20like%20assistance."
                   target="_blank"
                   rel="noopener noreferrer"
                   title="Connect on WhatsApp"
@@ -691,8 +866,8 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
                   <button
                     type="button"
                     onClick={handleClearChat}
-                    title="Clear conversation"
-                    aria-label="Clear conversation"
+                    title="Clear chat"
+                    aria-label="Clear chat"
                     className="p-1 rounded-md hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
@@ -702,8 +877,8 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
                 <button
                   type="button"
                   onClick={() => setIsOpen(false)}
-                  title="Minimize chat"
-                  aria-label="Minimize chat"
+                  title="Close chat"
+                  aria-label="Close chat"
                   className="p-1 rounded-md hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
                 >
                   <Minimize2 className="w-3.5 h-3.5" />
@@ -711,12 +886,12 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
               </div>
             </div>
 
-            {/* TAB SELECTOR BAR */}
-            <div className="flex border-b border-slate-800 bg-slate-950/80 px-1.5 py-1 text-[11px] font-medium">
+            {/* TAB BAR */}
+            <div className="flex border-b border-slate-800 bg-slate-950/80 px-1.5 py-1 text-[11px] font-medium gap-1">
               <button
                 type="button"
                 onClick={() => setActiveTab('chat')}
-                className={`flex-1 py-1 px-1.5 rounded-full flex items-center justify-center gap-1.5 transition-all ${
+                className={`flex-1 py-1.5 px-2 rounded-full flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                   activeTab === 'chat'
                     ? 'bg-[#FF6B00] text-white shadow-xs font-semibold'
                     : 'text-slate-400 hover:text-white hover:bg-slate-900'
@@ -728,37 +903,44 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
 
               <button
                 type="button"
-                onClick={() => setActiveTab('quotation')}
-                className={`flex-1 py-1 px-1.5 rounded-full flex items-center justify-center gap-1.5 transition-all ${
-                  activeTab === 'quotation'
-                    ? 'bg-[#FF6B00] text-white shadow-xs font-semibold'
-                    : 'text-slate-400 hover:text-white hover:bg-slate-900'
-                }`}
-              >
-                <Calculator className="w-3 h-3" />
-                <span>Quote</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveTab('enquiry')}
-                className={`flex-1 py-1 px-1.5 rounded-full flex items-center justify-center gap-1.5 transition-all ${
-                  activeTab === 'enquiry'
+                onClick={() => setActiveTab('quote')}
+                className={`flex-1 py-1.5 px-2 rounded-full flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
+                  activeTab === 'quote'
                     ? 'bg-[#FF6B00] text-white shadow-xs font-semibold'
                     : 'text-slate-400 hover:text-white hover:bg-slate-900'
                 }`}
               >
                 <FileText className="w-3 h-3" />
-                <span>Enquiry</span>
+                <span>Request a Quote</span>
               </button>
             </div>
 
-            {/* TAB 1: AI CHAT VIEW */}
+            {/* TAB 1: AI CHAT */}
             {activeTab === 'chat' && (
               <>
+                {aiConfigured === false && (
+                  <div className="px-3 py-2 bg-amber-950/60 border-b border-amber-500/30 flex items-start gap-2 text-[11px] text-amber-200">
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
+                    <div className="flex-1">
+                      <span className="font-semibold">AI configuration incomplete:</span>{' '}
+                      <code className="text-amber-300">GROQ_API_KEY</code> is not configured on the
+                      server yet. You can still submit a{' '}
+                      <button
+                        type="button"
+                        onClick={() => setActiveTab('quote')}
+                        className="underline font-semibold text-white hover:text-[#FF8A33] cursor-pointer"
+                      >
+                        Request a Quote
+                      </button>
+                      .
+                    </div>
+                  </div>
+                )}
+
                 <div className="flex-1 overflow-y-auto px-3 py-3 space-y-3 text-xs scrollbar-thin scrollbar-thumb-slate-700">
                   {messages.map((m) => {
                     const isUser = m.role === 'user';
+                    const isCurrentlyStreaming = streamingMessageId === m.id;
 
                     return (
                       <motion.div
@@ -770,7 +952,9 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
                       >
                         {!isUser && (
                           <div className="w-5 h-5 rounded-full bg-[#0f2a4a] border border-[#4A7EB8]/40 flex items-center justify-center shrink-0 mt-0.5">
-                            <span className="text-[8px] font-black uppercase text-[#7bb0ed] font-mono">Ask</span>
+                            <span className="text-[7px] font-black uppercase text-[#7bb0ed] font-mono">
+                              AI
+                            </span>
                           </div>
                         )}
 
@@ -778,16 +962,30 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
                           className={`max-w-[86%] rounded-xl px-3 py-2 shadow-md ${
                             isUser
                               ? 'bg-gradient-to-r from-[#2563eb] to-[#4A7EB8] text-white rounded-br-xs'
-                              : 'bg-slate-900/90 border border-slate-800 text-slate-200 rounded-bl-xs'
+                              : m.isSystemNotice && m.id !== 'welcome-1'
+                                ? 'bg-amber-950/50 border border-amber-500/40 text-amber-100 rounded-bl-xs'
+                                : 'bg-slate-900/90 border border-slate-800 text-slate-200 rounded-bl-xs'
                           }`}
                         >
                           {renderFormattedContent(m.content)}
+                          {isCurrentlyStreaming && (
+                            <span className="inline-block w-1.5 h-3.5 ml-1 align-middle bg-[#FF8A33] animate-pulse" />
+                          )}
                           <div
-                            className={`text-[9px] mt-0.5 text-right select-none ${
+                            className={`text-[9px] mt-1 flex items-center justify-between gap-2 select-none ${
                               isUser ? 'text-blue-100/70' : 'text-slate-500'
                             }`}
                           >
-                            {m.timestamp}
+                            {!isUser && !isCurrentlyStreaming && (
+                              <button
+                                type="button"
+                                onClick={() => setActiveTab('quote')}
+                                className="text-[9px] text-[#FF8A33] hover:text-white underline cursor-pointer"
+                              >
+                                Request a Quote →
+                              </button>
+                            )}
+                            <span className="ml-auto">{m.timestamp}</span>
                           </div>
                         </div>
 
@@ -800,8 +998,8 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
                     );
                   })}
 
-                  {/* Typing Indicator */}
-                  {isLoading && (
+                  {/* Typing Indicator prior to first streamed token */}
+                  {isLoading && !streamingMessageId && (
                     <motion.div
                       initial={{ opacity: 0, y: 8 }}
                       animate={{ opacity: 1, y: 0 }}
@@ -812,22 +1010,24 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
                         <span className="w-1.5 h-1.5 rounded-full bg-[#7bb0ed] animate-bounce [animation-delay:-0.15s]" />
                         <span className="w-1.5 h-1.5 rounded-full bg-[#7bb0ed] animate-bounce" />
                       </div>
-                      <span className="text-[10px] font-mono text-slate-400">SRTRONIX AI is typing...</span>
+                      <span className="text-[10px] font-mono text-slate-400">
+                        SRTRONIX AI is thinking...
+                      </span>
                     </motion.div>
                   )}
 
                   <div ref={messagesEndRef} />
                 </div>
 
-                {/* QUICK SHORTCUT CHIPS */}
-                {messages.length <= 3 && !isLoading && (
-                  <div className="px-2.5 py-1.5 border-t border-slate-800/80 bg-slate-950/60 flex flex-wrap gap-1 max-h-20 overflow-y-auto">
+                {/* SUGGESTED QUESTIONS */}
+                {messages.length <= 3 && !isLoading && !streamingMessageId && (
+                  <div className="px-2.5 py-1.5 border-t border-slate-800/80 bg-slate-950/60 flex flex-wrap gap-1 max-h-24 overflow-y-auto">
                     {INITIAL_SUGGESTIONS.map((s, idx) => (
                       <button
                         key={idx}
                         type="button"
                         onClick={() => handleSendMessage(s)}
-                        className="text-[10px] text-slate-300 hover:text-white bg-slate-900/90 hover:bg-[#0f2a4a] border border-slate-800 hover:border-[#4A7EB8]/60 px-2 py-0.5 rounded-full transition-all text-left"
+                        className="text-[10px] text-slate-300 hover:text-white bg-slate-900/90 hover:bg-[#0f2a4a] border border-slate-800 hover:border-[#4A7EB8]/60 px-2 py-1 rounded-full transition-all text-left cursor-pointer"
                       >
                         {s}
                       </button>
@@ -847,16 +1047,17 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
                     <input
                       ref={inputRef}
                       type="text"
+                      maxLength={MAX_MESSAGE_CHARS}
                       value={inputValue}
                       onChange={(e) => setInputValue(e.target.value)}
-                      placeholder="Ask about scopes, benches, quotes, specs..."
-                      disabled={isLoading}
+                      placeholder="Ask about specs, comparisons, applications..."
+                      disabled={isLoading || Boolean(streamingMessageId)}
                       className="flex-1 bg-slate-900 text-white placeholder-slate-500 text-xs px-3 py-2 rounded-lg border border-slate-800 focus:border-[#4A7EB8] focus:outline-none focus:ring-1 focus:ring-[#4A7EB8] transition-all disabled:opacity-50"
                     />
 
                     <button
                       type="submit"
-                      disabled={!inputValue.trim() || isLoading}
+                      disabled={!inputValue.trim() || isLoading || Boolean(streamingMessageId)}
                       aria-label="Send message"
                       className="flex items-center justify-center w-8 h-8 rounded-full bg-[#FF6B00] hover:bg-[#E55D00] text-white disabled:opacity-40 transition-all cursor-pointer shrink-0"
                     >
@@ -865,9 +1066,13 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
                   </form>
 
                   <div className="mt-1.5 flex items-center justify-between text-[9px] text-slate-500 px-1">
-                    <span>Engineered &amp; calibrated in India</span>
+                    <span>
+                      {remainingChars <= 200
+                        ? `${remainingChars} characters left`
+                        : 'SRTRONIX Instruments • Bengaluru'}
+                    </span>
                     <a
-                      href="https://wa.me/917022429004?text=Hello%20SRTRONIX,%20I%20am%20chatting%20with%20your%20website%20assistant%20and%20would%20like%20to%20connect%20with%20a%20sales%20engineer."
+                      href="https://wa.me/917022429004?text=Hello%20SRTRONIX,%20I%20would%20like%20to%20connect%20with%20a%20sales%20engineer."
                       target="_blank"
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1 text-emerald-400 hover:text-emerald-300 font-medium"
@@ -880,178 +1085,31 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
               </>
             )}
 
-            {/* TAB 2: INSTANT QUOTATION BUILDER */}
-            {activeTab === 'quotation' && (
+            {/* TAB 2: REQUEST A QUOTE (SAVES TO SUPABASE ENQUIRIES WITHOUT PUBLIC PRICING) */}
+            {activeTab === 'quote' && (
               <div className="flex-1 overflow-y-auto p-3 flex flex-col justify-between text-xs space-y-3 scrollbar-thin scrollbar-thumb-slate-700">
-                <div>
-                  <div className="flex items-center justify-between border-b border-slate-800 pb-1.5">
-                    <div>
-                      <h4 className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
-                        <Calculator className="w-3.5 h-3.5 text-[#7bb0ed]" />
-                        <span>Instant Quotation Generator</span>
-                      </h4>
-                      <p className="text-[10px] text-slate-400">Approved factory pricing with 18% GST calculation</p>
-                    </div>
-                    <span className="text-[9px] font-mono px-1.5 py-0.5 rounded bg-blue-900/40 text-blue-300 border border-blue-700/50">
-                      {currentQuoteRef}
-                    </span>
-                  </div>
-
-                  {/* Add Product Controls */}
-                  <div className="mt-2.5 bg-slate-900/90 border border-slate-800 p-2 rounded-xl space-y-1.5">
-                    <label className="text-[10px] font-semibold text-slate-300 block">Select Instrument Model</label>
-                    <select
-                      value={selectedProduct}
-                      onChange={(e) => setSelectedProduct(e.target.value)}
-                      className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1 text-[11px] text-white focus:outline-none focus:border-[#4A7EB8]"
-                    >
-                      {APPROVED_PRODUCTS.map((prod) => (
-                        <option key={prod.id} value={prod.id}>
-                          {prod.name} — ₹{prod.price.toLocaleString('en-IN')}
-                        </option>
-                      ))}
-                    </select>
-
-                    <div className="flex items-center justify-between pt-0.5">
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-slate-400 text-[10px]">Qty:</span>
-                        <div className="flex items-center border border-slate-700 rounded-lg bg-slate-950 overflow-hidden">
-                          <button
-                            type="button"
-                            onClick={() => setQuoteQty((q) => Math.max(1, q - 1))}
-                            className="px-1.5 py-0.5 text-slate-300 hover:bg-slate-800"
-                          >
-                            -
-                          </button>
-                          <span className="px-2 py-0.5 font-mono text-white text-[10px]">{quoteQty}</span>
-                          <button
-                            type="button"
-                            onClick={() => setQuoteQty((q) => q + 1)}
-                            className="px-1.5 py-0.5 text-slate-300 hover:bg-slate-800"
-                          >
-                            +
-                          </button>
-                        </div>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={handleAddQuoteItem}
-                        className="px-2.5 py-1 bg-[#4A7EB8] hover:bg-[#3b6ea4] text-white font-medium rounded-lg text-[11px] transition-colors cursor-pointer"
-                      >
-                        + Add Item
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Line Items List */}
-                  <div className="mt-2.5 space-y-1 max-h-32 overflow-y-auto">
-                    <div className="text-[10px] font-semibold text-slate-400 uppercase tracking-wider px-1">
-                      Line Items ({quoteItems.length})
-                    </div>
-                    {quoteItems.length === 0 ? (
-                      <div className="text-slate-500 text-center py-3 italic text-[11px]">No instruments selected yet. Add one above!</div>
-                    ) : (
-                      quoteItems.map((item) => (
-                        <div
-                          key={item.id}
-                          className="flex items-center justify-between bg-slate-900/60 border border-slate-800/80 px-2 py-1.5 rounded-lg text-xs"
-                        >
-                          <div className="flex-1 pr-1.5">
-                            <span className="text-white font-medium block truncate max-w-[190px] text-[11px]">{item.name}</span>
-                            <span className="text-slate-400 text-[9px]">
-                              ₹{item.price.toLocaleString('en-IN')} × {item.qty} ={' '}
-                              <strong className="text-slate-200">₹{(item.price * item.qty).toLocaleString('en-IN')}</strong>
-                            </span>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => handleRemoveQuoteItem(item.id)}
-                            className="text-red-400 hover:text-red-300 p-0.5"
-                            title="Remove"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                </div>
-
-                {/* Quotation Summary Card */}
-                <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-2.5 space-y-1.5">
-                  <div className="flex justify-between text-slate-300 text-[11px]">
-                    <span>Ex-Factory Subtotal:</span>
-                    <span>₹{quoteSubtotal.toLocaleString('en-IN')}</span>
-                  </div>
-
-                  {quoteDiscountPercent > 0 && (
-                    <div className="flex justify-between text-emerald-400 text-[11px]">
-                      <span>Volume Discount ({quoteDiscountPercent}%):</span>
-                      <span>-₹{quoteDiscountAmount.toLocaleString('en-IN')}</span>
-                    </div>
-                  )}
-
-                  <div className="flex justify-between text-slate-300 text-[11px]">
-                    <span>GST @ 18% (CGST + SGST):</span>
-                    <span>₹{quoteGst.toLocaleString('en-IN')}</span>
-                  </div>
-
-                  <div className="border-t border-slate-800 pt-1 flex justify-between items-center text-xs font-bold text-white">
-                    <span>Grand Total (INR):</span>
-                    <span className="text-cyan-300 font-mono text-sm">₹{quoteTotal.toLocaleString('en-IN')}</span>
-                  </div>
-
-                  <div className="text-[9px] text-slate-400 flex items-center gap-1 pt-0.5">
-                    <Info className="w-2.5 h-2.5 text-[#7bb0ed] shrink-0" />
-                    <span>Estimated pricing — confirm final quote &amp; calibration terms with sales.</span>
-                  </div>
-
-                  {/* Actions: Copy & WhatsApp */}
-                  <div className="grid grid-cols-2 gap-1.5 pt-1">
-                    <button
-                      type="button"
-                      onClick={handleCopyQuote}
-                      className="flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-medium text-[11px] transition-colors cursor-pointer"
-                    >
-                      {quoteCopied ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
-                      <span>{quoteCopied ? 'Copied!' : 'Copy Quote'}</span>
-                    </button>
-
-                    <a
-                      href={quoteWhatsAppUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-[11px] transition-colors shadow-xs"
-                    >
-                      <WhatsAppIcon className="w-3 h-3 fill-current" />
-                      <span>Send WhatsApp</span>
-                    </a>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* TAB 3: COLLECT CUSTOMER ENQUIRIES */}
-            {activeTab === 'enquiry' && (
-              <div className="flex-1 overflow-y-auto p-3 flex flex-col justify-between text-xs space-y-3 scrollbar-thin scrollbar-thumb-slate-700">
-                {enquirySuccessRef ? (
+                {quoteSuccessRef ? (
                   <div className="my-auto text-center space-y-2.5 p-3.5 bg-slate-900/90 border border-emerald-500/30 rounded-2xl">
                     <div className="w-10 h-10 rounded-full bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto">
                       <CheckCircle2 className="w-6 h-6" />
                     </div>
-                    <h4 className="text-sm font-bold text-white">Enquiry Received Successfully!</h4>
+                    <h4 className="text-sm font-bold text-white">Quotation Request Submitted</h4>
                     <p className="text-xs text-slate-300">
-                      Your reference number is:{' '}
-                      <strong className="text-cyan-300 font-mono text-xs block mt-0.5">{enquirySuccessRef}</strong>
+                      Reference Number:
+                      <strong className="text-cyan-300 font-mono text-xs block mt-0.5">
+                        {quoteSuccessRef}
+                      </strong>
                     </p>
                     <p className="text-[10px] text-slate-400">
-                      Our technical engineering sales desk will contact you via email &amp; phone within 2 business hours.
+                      Our sales engineering team will review your quotation request and follow up via
+                      email or phone.
                     </p>
 
                     <div className="pt-1.5 flex flex-col gap-1.5">
                       <a
-                        href={`https://wa.me/917022429004?text=Hello%20SRTRONIX,%20I%20have%20submitted%20an%20enquiry%20Ref:%20${enquirySuccessRef}.%20Please%20provide%20callback.`}
+                        href={`https://wa.me/917022429004?text=${encodeURIComponent(
+                          `Hello SRTRONIX, I submitted quotation request Ref: ${quoteSuccessRef}. Please share your official quotation.`
+                        )}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="flex items-center justify-center gap-1.5 px-3 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs transition-colors"
@@ -1063,120 +1121,172 @@ Contact: +91 70224 29004 | sales@srtronix.com`;
                       <button
                         type="button"
                         onClick={() => {
-                          setEnquirySuccessRef(null);
+                          setQuoteSuccessRef(null);
                           setActiveTab('chat');
                         }}
-                        className="text-slate-400 hover:text-white text-[11px] underline pt-0.5"
+                        className="text-slate-400 hover:text-white text-[11px] underline pt-0.5 cursor-pointer"
                       >
                         Return to AI Chat
                       </button>
                     </div>
                   </div>
                 ) : (
-                  <form onSubmit={handleSubmitEnquiry} className="space-y-2">
+                  <form onSubmit={handleSubmitQuote} className="space-y-2">
                     <div className="border-b border-slate-800 pb-1.5">
                       <h4 className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
-                        <FileText className="w-3.5 h-3.5 text-[#7bb0ed]" />
-                        <span>Submit Customer Enquiry</span>
+                        <FileText className="w-3.5 h-3.5 text-[#FF8A33]" />
+                        <span>Request a Quotation</span>
                       </h4>
-                      <p className="text-[10px] text-slate-400">Request formal proposal, institutional RFQ, or site demo</p>
+                      <p className="text-[10px] text-slate-400">
+                        Institutional, bulk &amp; B2B quotation enquiries — no automated pricing estimates
+                      </p>
                     </div>
 
-                    {enquiryError && (
+                    {quoteError && (
                       <div className="p-2 rounded-lg bg-red-900/30 border border-red-500/50 text-red-200 text-xs">
-                        {enquiryError}
+                        {quoteError}
                       </div>
                     )}
 
+                    {/* Honeypot field for automated spam bots */}
+                    <input
+                      type="text"
+                      name="website"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      aria-hidden="true"
+                      value={quoteForm.website}
+                      onChange={(e) => setQuoteForm({ ...quoteForm, website: e.target.value })}
+                      className="hidden"
+                    />
+
                     <div className="space-y-0.5">
-                      <label htmlFor="chat-fullName" className="text-[10px] font-medium text-slate-300">Full Name *</label>
+                      <label htmlFor="chat-customerName" className="text-[10px] font-medium text-slate-300">
+                        Customer Name *
+                      </label>
                       <input
-                        id="chat-fullName"
+                        id="chat-customerName"
                         type="text"
                         required
-                        value={enquiryForm.fullName}
-                        onChange={(e) => setEnquiryForm({ ...enquiryForm, fullName: e.target.value })}
+                        minLength={2}
+                        maxLength={120}
+                        value={quoteForm.customerName}
+                        onChange={(e) => setQuoteForm({ ...quoteForm, customerName: e.target.value })}
                         placeholder="e.g. Dr. Rajesh Kumar"
                         className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#4A7EB8]"
                       />
                     </div>
 
-                    <div className="grid grid-cols-2 gap-2">
+                    <div className="grid grid-cols-1 xs:grid-cols-2 gap-2">
                       <div className="space-y-0.5">
-                        <label htmlFor="chat-phone" className="text-[10px] font-medium text-slate-300">Phone / WhatsApp *</label>
-                        <input
-                          id="chat-phone"
-                          type="tel"
-                          required
-                          value={enquiryForm.phone}
-                          onChange={(e) => setEnquiryForm({ ...enquiryForm, phone: e.target.value })}
-                          placeholder="+91 98765 43210"
-                          className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#4A7EB8]"
-                        />
-                      </div>
-
-                      <div className="space-y-0.5">
-                        <label htmlFor="chat-email" className="text-[10px] font-medium text-slate-300">Email Address *</label>
+                        <label htmlFor="chat-email" className="text-[10px] font-medium text-slate-300">
+                          Email *
+                        </label>
                         <input
                           id="chat-email"
                           type="email"
                           required
-                          value={enquiryForm.email}
-                          onChange={(e) => setEnquiryForm({ ...enquiryForm, email: e.target.value })}
-                          placeholder="name@inst.ac.in"
+                          maxLength={160}
+                          value={quoteForm.email}
+                          onChange={(e) => setQuoteForm({ ...quoteForm, email: e.target.value })}
+                          placeholder="name@company.com"
+                          className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#4A7EB8]"
+                        />
+                      </div>
+
+                      <div className="space-y-0.5">
+                        <label htmlFor="chat-phone" className="text-[10px] font-medium text-slate-300">
+                          Phone *
+                        </label>
+                        <input
+                          id="chat-phone"
+                          type="tel"
+                          required
+                          maxLength={30}
+                          value={quoteForm.phone}
+                          onChange={(e) => setQuoteForm({ ...quoteForm, phone: e.target.value })}
+                          placeholder="+91 98765 43210"
                           className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#4A7EB8]"
                         />
                       </div>
                     </div>
 
                     <div className="space-y-0.5">
-                      <label htmlFor="chat-company" className="text-[10px] font-medium text-slate-300">Company / University / Lab *</label>
+                      <label htmlFor="chat-companyName" className="text-[10px] font-medium text-slate-300">
+                        Company / Institution *
+                      </label>
                       <input
-                        id="chat-company"
+                        id="chat-companyName"
                         type="text"
                         required
-                        value={enquiryForm.company}
-                        onChange={(e) => setEnquiryForm({ ...enquiryForm, company: e.target.value })}
-                        placeholder="e.g. IIT Bombay / Embedded Labs"
+                        minLength={2}
+                        maxLength={160}
+                        value={quoteForm.companyName}
+                        onChange={(e) => setQuoteForm({ ...quoteForm, companyName: e.target.value })}
+                        placeholder="e.g. Embedded Systems Pvt. Ltd."
                         className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#4A7EB8]"
                       />
                     </div>
 
-                    <div className="space-y-0.5">
-                      <label htmlFor="chat-product" className="text-[10px] font-medium text-slate-300">Product Interested In</label>
-                      <select
-                        id="chat-product"
-                        value={enquiryForm.product}
-                        onChange={(e) => setEnquiryForm({ ...enquiryForm, product: e.target.value })}
-                        className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#4A7EB8]"
-                      >
-                        <option value="Smart Work Bench Station">Smart Work Bench Station (Modular Console)</option>
-                        <option value="Digital Oscilloscopes (SDS1102 / HDS272S / TAO3000)">Digital Oscilloscopes Range</option>
-                        <option value="DC Power Supplies (MPS-200 / SPM3103)">DC Power Supplies</option>
-                        <option value="LCR Meters & Component Testers">LCR Meters &amp; Testers</option>
-                        <option value="Complete Turnkey Laboratory Setup">Complete Turnkey Laboratory Setup</option>
-                        <option value="Other Custom Instrumentation">Other Custom Instrumentation</option>
-                      </select>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <div className="sm:col-span-2 space-y-0.5">
+                        <label htmlFor="chat-product" className="text-[10px] font-medium text-slate-300">
+                          Product *
+                        </label>
+                        <select
+                          id="chat-product"
+                          value={quoteForm.selectedProductKey}
+                          onChange={(e) =>
+                            setQuoteForm({ ...quoteForm, selectedProductKey: e.target.value })
+                          }
+                          className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2 py-1.5 text-xs text-white focus:outline-none focus:border-[#4A7EB8]"
+                        >
+                          {allQuoteProducts.map((prod) => (
+                            <option key={prod.id} value={prod.id}>
+                              {prod.name}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div className="space-y-0.5">
+                        <label htmlFor="chat-quantity" className="text-[10px] font-medium text-slate-300">
+                          Quantity *
+                        </label>
+                        <input
+                          id="chat-quantity"
+                          type="number"
+                          required
+                          min={1}
+                          max={10000}
+                          value={quoteForm.quantity}
+                          onChange={(e) => setQuoteForm({ ...quoteForm, quantity: e.target.value })}
+                          className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#4A7EB8]"
+                        />
+                      </div>
                     </div>
 
                     <div className="space-y-0.5">
-                      <label htmlFor="chat-message" className="text-[10px] font-medium text-slate-300">Requirement / Message</label>
+                      <label htmlFor="chat-requirements" className="text-[10px] font-medium text-slate-300">
+                        Additional Requirements
+                      </label>
                       <textarea
-                        id="chat-message"
+                        id="chat-requirements"
                         rows={2}
-                        value={enquiryForm.message}
-                        onChange={(e) => setEnquiryForm({ ...enquiryForm, message: e.target.value })}
-                        placeholder="Specify quantities, target specs, or tender requirements..."
+                        maxLength={1500}
+                        value={quoteForm.message}
+                        onChange={(e) => setQuoteForm({ ...quoteForm, message: e.target.value })}
+                        placeholder="Custom bench modules, institutional tender specs, or delivery location..."
                         className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-[#4A7EB8]"
                       />
                     </div>
 
                     <button
                       type="submit"
-                      disabled={isSubmittingEnquiry}
-                      className="w-full py-2 bg-gradient-to-r from-[#4A7EB8] to-[#2563eb] hover:from-[#3b6ea4] hover:to-[#1d4ed8] text-white font-semibold rounded-lg text-xs transition-all shadow-md disabled:opacity-50 cursor-pointer"
+                      disabled={isSubmittingQuote}
+                      className="w-full py-2 bg-[#FF6B00] hover:bg-[#E55D00] text-white font-semibold rounded-lg text-xs transition-all shadow-md disabled:opacity-50 cursor-pointer"
                     >
-                      {isSubmittingEnquiry ? 'Submitting...' : 'Submit Enquiry & Request Callback'}
+                      {isSubmittingQuote ? 'Submitting Request...' : 'Submit Quotation Request'}
                     </button>
                   </form>
                 )}
