@@ -8,6 +8,8 @@ import {
 } from '@/lib/chat/catalog';
 import { checkRateLimit, detectSpamText, getClientIp } from '@/lib/security/rateLimit';
 
+export const dynamic = 'force-dynamic';
+
 interface IncomingChatMessage {
   role: 'user' | 'assistant';
   content: string;
@@ -297,11 +299,19 @@ async function openGroqStream(
 }
 
 export async function GET() {
-  const { apiKey } = readServerGroqConfig();
+  const { apiKey, model } = readServerGroqConfig();
+  const hasGroqApiKey = Boolean(apiKey);
+  console.info('[SRTRONIX Chat Env Check]', {
+    route: 'GET /api/chat',
+    hasGroqApiKey,
+    vercelEnv: process.env.VERCEL_ENV ?? 'local',
+    model,
+  });
+
   const { source, items } = await getActiveCatalogKnowledge();
 
   return NextResponse.json({
-    aiConfigured: Boolean(apiKey),
+    aiConfigured: hasGroqApiKey,
     source,
     products: toPublicCatalogOptions(items),
   });
@@ -328,11 +338,20 @@ export async function POST(req: NextRequest) {
 
     const { apiKey, model, hasExplicitModel } = readServerGroqConfig();
     activeModel = model;
+    const hasGroqApiKey = Boolean(apiKey);
+
+    console.info('[SRTRONIX Chat Env Check]', {
+      route: 'POST /api/chat',
+      hasGroqApiKey,
+      vercelEnv: process.env.VERCEL_ENV ?? 'local',
+      model: activeModel,
+    });
 
     if (!apiKey) {
       console.error('[SRTRONIX Groq Config Error]', {
         code: 'GROQ_NOT_CONFIGURED',
-        hasApiKey: false,
+        hasGroqApiKey: false,
+        vercelEnv: process.env.VERCEL_ENV ?? 'local',
         model: activeModel,
       });
       return NextResponse.json(
