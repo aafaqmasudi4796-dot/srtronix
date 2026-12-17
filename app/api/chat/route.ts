@@ -191,42 +191,88 @@ interface GroqErrorClassification {
   };
 }
 
-function classifyGroqError(error: unknown, model: string): GroqErrorClassification {
+function extractGroqErrorFields(error: unknown): {
+  statusValue: number | null;
+  codeValue: string | null;
+  typeValue: string | null;
+  rawMessage: string;
+} {
   const errObj =
     typeof error === 'object' && error !== null ? (error as Record<string, unknown>) : {};
-  const nestedError =
+  const level1 =
     typeof errObj.error === 'object' && errObj.error !== null
       ? (errObj.error as Record<string, unknown>)
       : {};
+  const level2 =
+    typeof level1.error === 'object' && level1.error !== null
+      ? (level1.error as Record<string, unknown>)
+      : {};
 
-  const statusValue =
+  let statusValue =
     typeof errObj.status === 'number'
       ? errObj.status
-      : typeof nestedError.status === 'number'
-        ? nestedError.status
+      : typeof level1.status === 'number'
+        ? level1.status
         : null;
-  const codeValue =
+  let codeValue =
     typeof errObj.code === 'string'
       ? errObj.code
-      : typeof nestedError.code === 'string'
-        ? nestedError.code
-        : null;
-  const typeValue =
+      : typeof level2.code === 'string'
+        ? level2.code
+        : typeof level1.code === 'string'
+          ? level1.code
+          : null;
+  let typeValue =
     typeof errObj.type === 'string'
       ? errObj.type
-      : typeof nestedError.type === 'string'
-        ? nestedError.type
-        : null;
+      : typeof level2.type === 'string'
+        ? level2.type
+        : typeof level1.type === 'string'
+          ? level1.type
+          : null;
 
-  const rawMsg =
-    error instanceof Error
-      ? error.message
-      : typeof nestedError.message === 'string'
-        ? nestedError.message
-        : typeof errObj.message === 'string'
-          ? errObj.message
-          : 'Unknown Groq API error';
-  const safeMsg = redactPotentialSecrets(rawMsg);
+  let rawMessage =
+    typeof level2.message === 'string'
+      ? level2.message
+      : typeof level1.message === 'string'
+        ? level1.message
+        : error instanceof Error
+          ? error.message
+          : typeof errObj.message === 'string'
+            ? errObj.message
+            : 'Unknown Groq API error';
+
+  // Groq SDK often puts the JSON error body inside Error.message (e.g. '403 {"error":{...}}')
+  const jsonStart = rawMessage.indexOf('{');
+  if (jsonStart !== -1) {
+    try {
+      const parsed = JSON.parse(rawMessage.slice(jsonStart)) as Record<string, unknown>;
+      const inner =
+        typeof parsed.error === 'object' && parsed.error !== null
+          ? (parsed.error as Record<string, unknown>)
+          : parsed;
+
+      if (!codeValue && typeof inner.code === 'string') codeValue = inner.code;
+      if (!typeValue && typeof inner.type === 'string') typeValue = inner.type;
+      if (typeof inner.message === 'string' && inner.message.trim()) {
+        rawMessage = inner.message;
+      }
+    } catch {
+      // Keep original rawMessage when trailing text is not JSON
+    }
+  }
+
+  if (statusValue === null && /^\d{3}\b/.test(rawMessage)) {
+    const parsedStatus = Number(rawMessage.slice(0, 3));
+    if (Number.isInteger(parsedStatus)) statusValue = parsedStatus;
+  }
+
+  return { statusValue, codeValue, typeValue, rawMessage };
+}
+
+function classifyGroqError(error: unknown, model: string): GroqErrorClassification {
+  const { statusValue, codeValue, typeValue, rawMessage } = extractGroqErrorFields(error);
+  const safeMsg = redactPotentialSecrets(rawMessage);
   const rateInfo = extractRateLimitInfo(error, safeMsg);
 
   const logPayload = {
@@ -261,16 +307,16 @@ function classifyGroqError(error: unknown, model: string): GroqErrorClassificati
   }
 
   if (error instanceof Groq.PermissionDeniedError || statusValue === 403) {
-    const isBlockedOrg = /model_permission_blocked_org|blocked at the organization level/i.test(
-      safeMsg
-    );
+    const isBlockedOrg =
+      codeValue === 'model_permission_blocked_org' ||
+      /model_permission_blocked_org|blocked at the organization level/i.test(safeMsg);
     return {
       httpStatus: 403,
       clientCode: 'GROQ_PERMISSION_ERROR',
       clientMessage: isBlockedOrg
-        ? 'AI model access is disabled in the Groq organization settings. Please enable the model in Groq Console or use the Request a Quote tab.'
+        ? 'AI model access is disabled in Groq organization settings. Please enable the model in Groq Console or use the Request a Quote tab.'
         : 'AI model access permission error. Please try again later or use the Request a Quote tab.',
-      isModelUnavailable: !isBlockedOrg && /model/i.test(safeMsg),
+      isModelUnavailable: isBlockedOrg || /model/i.test(safeMsg),
       isRateLimit: false,
       waitSeconds: null,
       logPayload,
@@ -578,9 +624,9 @@ async function openGroqStreamWithResilience(params: {
           return { session: retrySecondarySession, modelUsed: FALLBACK_GROQ_MODEL };
         }
 
-        // Preserve primary classification if secondary model does not exist on this account
+        // Preserve primary error (e.g. 403/429) if secondary model is missing or also blocked
         console.error('[SRTRONIX Groq Secondary Error]', secondaryClassified.logPayload);
-        if (secondaryClassified.isModelUnavailable) {
+        if (secondaryClassified.isModelUnavailable || secondaryClassified.httpStatus === 403) {
           throw err;
         }
         throw secondaryErr;
