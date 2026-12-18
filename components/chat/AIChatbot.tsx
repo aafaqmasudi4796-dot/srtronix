@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useSyncExternalStore } from 'react';
 import Link from 'next/link';
 import { motion, AnimatePresence, useDragControls } from 'framer-motion';
 import {
@@ -19,9 +19,28 @@ import {
   Move,
   ArrowLeftToLine,
   ArrowRightToLine,
+  Mic,
+  MicOff,
+  Volume2,
+  VolumeX,
+  Square,
+  AudioLines,
+  PhoneOff,
 } from 'lucide-react';
 import { WhatsAppIcon } from '@/components/ui/WhatsAppButton';
 import { products as fallbackLocalCatalog } from '@/data/products';
+import {
+  VOICE_LANGUAGES,
+  type VoiceLanguage,
+  type BrowserSpeechRecognition,
+  getSpeechRecognitionConstructor,
+  isSpeechRecognitionSupported,
+  isSpeechSynthesisSupported,
+  getLanguageConfig,
+  mapSpeechErrorMessage,
+  selectBestVoice,
+  splitSpeechChunks,
+} from '@/lib/voice/speechUtils';
 
 interface ChatMessage {
   id: string;
@@ -40,6 +59,7 @@ interface CatalogProductOption {
 }
 
 type ActiveTab = 'chat' | 'quote';
+type VoiceActivityState = 'idle' | 'listening' | 'thinking' | 'speaking';
 
 const MAX_MESSAGE_CHARS = 700;
 const MAX_HISTORY_MESSAGES = 6;
@@ -92,6 +112,9 @@ Ask any technical question below or select a suggested topic to get started.`,
   isSystemNotice: true,
 };
 
+const emptySubscribe = () => () => {};
+const getServerFalse = () => false;
+
 function createMessageId(prefix: string) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
 }
@@ -110,6 +133,26 @@ export function AIChatbot() {
   const [streamingMessageId, setStreamingMessageId] = useState<string | null>(null);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
   const [showTooltip, setShowTooltip] = useState(true);
+
+  // Voice assistant state (SSR-safe capability checks via useSyncExternalStore)
+  const speechInputSupported = useSyncExternalStore(
+    emptySubscribe,
+    isSpeechRecognitionSupported,
+    getServerFalse
+  );
+  const speechOutputSupported = useSyncExternalStore(
+    emptySubscribe,
+    isSpeechSynthesisSupported,
+    getServerFalse
+  );
+  const [voiceMode, setVoiceMode] = useState(false);
+  const [voiceState, setVoiceState] = useState<VoiceActivityState>('idle');
+  const [isMuted, setIsMuted] = useState(false);
+  const [voiceAutoSend, setVoiceAutoSend] = useState(true);
+  const [voiceLanguage, setVoiceLanguage] = useState<VoiceLanguage>('en');
+  const [interimTranscript, setInterimTranscript] = useState('');
+  const [voiceNotice, setVoiceNotice] = useState<string | null>(null);
+  const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
 
   // Server AI configuration & active catalog state
   const [aiConfigured, setAiConfigured] = useState<boolean | null>(null);
@@ -137,6 +180,27 @@ export function AIChatbot() {
   const isSendingRef = useRef(false);
   const isSubmittingQuoteRef = useRef(false);
   const dragControls = useDragControls();
+
+  // Voice lifecycle refs (prevent stale closures, duplicate triggers & infinite loops)
+  const isOpenRef = useRef(isOpen);
+  const activeTabRef = useRef(activeTab);
+  const cooldownSecondsRef = useRef(cooldownSeconds);
+  const voiceModeRef = useRef(voiceMode);
+  const voiceStateRef = useRef<VoiceActivityState>(voiceState);
+  const isMutedRef = useRef(isMuted);
+  const voiceAutoSendRef = useRef(voiceAutoSend);
+  const voiceLanguageRef = useRef<VoiceLanguage>(voiceLanguage);
+  const availableVoicesRef = useRef<SpeechSynthesisVoice[]>([]);
+  const recognitionRef = useRef<BrowserSpeechRecognition | null>(null);
+  const speechSessionIdRef = useRef(0);
+  const recognitionFinalizedRef = useRef(false);
+  const lastVoiceSubmitRef = useRef<{ text: string; at: number }>({ text: '', at: 0 });
+  const consecutiveSilenceRef = useRef(0);
+  const resumeListeningTimerRef = useRef<number | null>(null);
+  const startListeningRef = useRef<() => void>(() => {});
+  const handleSendMessageRef = useRef<
+    (text?: string, options?: { fromVoice?: boolean }) => Promise<void>
+  >(async () => {});
 
   // Side-docking state: bottom-right default
   const [dockSide, setDockSide] = useState<'right' | 'left'>('right');
@@ -185,8 +249,65 @@ export function AIChatbot() {
   }, [isOpen, aiConfigured]);
 
   useEffect(() => {
+    isOpenRef.current = isOpen;
+  }, [isOpen]);
+
+  useEffect(() => {
+    activeTabRef.current = activeTab;
+  }, [activeTab]);
+
+  useEffect(() => {
+    cooldownSecondsRef.current = cooldownSeconds;
+  }, [cooldownSeconds]);
+
+  useEffect(() => {
+    voiceModeRef.current = voiceMode;
+  }, [voiceMode]);
+
+  useEffect(() => {
+    isMutedRef.current = isMuted;
+  }, [isMuted]);
+
+  useEffect(() => {
+    voiceAutoSendRef.current = voiceAutoSend;
+  }, [voiceAutoSend]);
+
+  useEffect(() => {
+    voiceLanguageRef.current = voiceLanguage;
+  }, [voiceLanguage]);
+
+  // Subscribe to browser SpeechSynthesis voice list updates
+  useEffect(() => {
+    if (!speechOutputSupported) return;
+
+    const loadVoices = () => {
+      availableVoicesRef.current = window.speechSynthesis.getVoices();
+    };
+
+    loadVoices();
+    window.speechSynthesis.addEventListener?.('voiceschanged', loadVoices);
+
+    return () => {
+      window.speechSynthesis.removeEventListener?.('voiceschanged', loadVoices);
+    };
+  }, [speechOutputSupported]);
+
+  useEffect(() => {
     return () => {
       streamAbortRef.current?.abort();
+      if (resumeListeningTimerRef.current !== null) {
+        window.clearTimeout(resumeListeningTimerRef.current);
+      }
+      speechSessionIdRef.current += 1;
+      try {
+        recognitionRef.current?.abort();
+      } catch {
+        // Ignore recognition cleanup errors
+      }
+      recognitionRef.current = null;
+      if (isSpeechSynthesisSupported()) {
+        window.speechSynthesis.cancel();
+      }
     };
   }, []);
 
@@ -274,181 +395,615 @@ export function AIChatbot() {
     return () => clearTimeout(timer);
   }, [cooldownSeconds]);
 
-  const handleSendMessage = async (textToSend?: string) => {
-    const rawText = (textToSend ?? inputValue).trim();
-    if (
-      !rawText ||
-      isSendingRef.current ||
-      isLoading ||
-      Boolean(streamingMessageId) ||
-      cooldownSeconds > 0
-    ) {
+  const setVoiceActivity = useCallback((next: VoiceActivityState) => {
+    voiceStateRef.current = next;
+    setVoiceState(next);
+  }, []);
+
+  const clearResumeListeningTimer = useCallback(() => {
+    if (resumeListeningTimerRef.current !== null) {
+      window.clearTimeout(resumeListeningTimerRef.current);
+      resumeListeningTimerRef.current = null;
+    }
+  }, []);
+
+  const stopListening = useCallback(() => {
+    clearResumeListeningTimer();
+    const active = recognitionRef.current;
+    recognitionRef.current = null;
+    if (active) {
+      active.onstart = null;
+      active.onresult = null;
+      active.onerror = null;
+      active.onend = null;
+      try {
+        active.abort();
+      } catch {
+        // Ignore browser recognition abort errors
+      }
+    }
+    setInterimTranscript('');
+    if (voiceStateRef.current === 'listening') {
+      setVoiceActivity('idle');
+    }
+  }, [clearResumeListeningTimer, setVoiceActivity]);
+
+  const stopSpeaking = useCallback(() => {
+    clearResumeListeningTimer();
+    speechSessionIdRef.current += 1;
+    setSpeakingMessageId(null);
+    if (isSpeechSynthesisSupported()) {
+      window.speechSynthesis.cancel();
+    }
+    if (voiceStateRef.current === 'speaking') {
+      setVoiceActivity('idle');
+    }
+  }, [clearResumeListeningTimer, setVoiceActivity]);
+
+  const stopAllVoiceActivity = useCallback(
+    (exitVoiceMode = true) => {
+      if (exitVoiceMode) {
+        voiceModeRef.current = false;
+        setVoiceMode(false);
+        consecutiveSilenceRef.current = 0;
+      }
+      stopListening();
+      stopSpeaking();
+      setVoiceActivity('idle');
+    },
+    [stopListening, stopSpeaking, setVoiceActivity]
+  );
+
+  const speakText = useCallback(
+    (text: string, messageId?: string) => {
+      if (!isSpeechSynthesisSupported()) {
+        setVoiceNotice('Voice playback is not supported in this browser.');
+        return;
+      }
+      if (isMutedRef.current) return;
+
+      stopListening();
+      clearResumeListeningTimer();
+
+      const needsCancel =
+        window.speechSynthesis.speaking || window.speechSynthesis.pending;
+      if (needsCancel) {
+        window.speechSynthesis.cancel();
+      }
+
+      const chunks = splitSpeechChunks(text);
+      if (chunks.length === 0) return;
+
+      const voices = window.speechSynthesis.getVoices();
+      if (voices.length > 0) {
+        availableVoicesRef.current = voices;
+      }
+
+      const langConfig = getLanguageConfig(voiceLanguageRef.current);
+      const { voice, exactLanguageAvailable } = selectBestVoice(
+        availableVoicesRef.current,
+        voiceLanguageRef.current
+      );
+
+      if (voiceLanguageRef.current !== 'en' && !exactLanguageAvailable) {
+        setVoiceNotice(
+          `${langConfig.label} speech voice is not installed in this browser; displaying ${langConfig.label} text.`
+        );
+      }
+
+      const sessionId = ++speechSessionIdRef.current;
+      setVoiceActivity('speaking');
+      setSpeakingMessageId(messageId ?? null);
+
+      const speakChunkAt = (idx: number) => {
+        if (
+          sessionId !== speechSessionIdRef.current ||
+          !isOpenRef.current ||
+          isMutedRef.current
+        ) {
+          return;
+        }
+
+        if (idx >= chunks.length) {
+          setSpeakingMessageId(null);
+          setVoiceActivity('idle');
+
+          if (
+            voiceModeRef.current &&
+            isOpenRef.current &&
+            activeTabRef.current === 'chat' &&
+            !isSendingRef.current &&
+            cooldownSecondsRef.current === 0
+          ) {
+            clearResumeListeningTimer();
+            resumeListeningTimerRef.current = window.setTimeout(() => {
+              resumeListeningTimerRef.current = null;
+              if (
+                voiceModeRef.current &&
+                isOpenRef.current &&
+                activeTabRef.current === 'chat' &&
+                !isSendingRef.current
+              ) {
+                startListeningRef.current();
+              }
+            }, 350);
+          }
+          return;
+        }
+
+        const utterance = new SpeechSynthesisUtterance(chunks[idx]);
+        utterance.lang = voice ? voice.lang : langConfig.bcp47;
+        if (voice) {
+          utterance.voice = voice;
+        }
+        utterance.rate = 1.0;
+        utterance.pitch = 1.0;
+
+        utterance.onend = () => {
+          if (sessionId !== speechSessionIdRef.current) return;
+          speakChunkAt(idx + 1);
+        };
+
+        utterance.onerror = () => {
+          if (sessionId !== speechSessionIdRef.current) return;
+          setSpeakingMessageId(null);
+          setVoiceActivity('idle');
+        };
+
+        if (window.speechSynthesis.paused) {
+          window.speechSynthesis.resume();
+        }
+        window.speechSynthesis.speak(utterance);
+      };
+
+      if (needsCancel) {
+        resumeListeningTimerRef.current = window.setTimeout(() => {
+          resumeListeningTimerRef.current = null;
+          speakChunkAt(0);
+        }, 60);
+      } else {
+        speakChunkAt(0);
+      }
+    },
+    [clearResumeListeningTimer, setVoiceActivity, stopListening]
+  );
+
+  const startListening = useCallback(() => {
+    if (!isOpenRef.current || activeTabRef.current !== 'chat') return;
+    if (isSendingRef.current || cooldownSecondsRef.current > 0) return;
+
+    const RecognitionCtor = getSpeechRecognitionConstructor();
+    if (!RecognitionCtor) {
+      setVoiceNotice(
+        'Voice input is unavailable in this browser. Try Chrome or Edge, or use text chat below.'
+      );
+      if (voiceModeRef.current) {
+        voiceModeRef.current = false;
+        setVoiceMode(false);
+      }
       return;
     }
 
-    if (rawText === 'Request a Quote for bulk / institutional orders') {
-      setActiveTab('quote');
-      return;
-    }
+    // Interrupt AI audio before listening so microphone does not capture assistant speech
+    stopSpeaking();
+    stopListening();
+    setVoiceNotice(null);
 
-    isSendingRef.current = true;
+    const recognition = new RecognitionCtor();
+    recognition.lang = getLanguageConfig(voiceLanguageRef.current).bcp47;
+    recognition.continuous = false;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 1;
+    recognitionFinalizedRef.current = false;
+    recognitionRef.current = recognition;
 
-    const text = rawText.slice(0, MAX_MESSAGE_CHARS);
-
-    const userMsg: ChatMessage = {
-      id: createMessageId('user'),
-      role: 'user',
-      content: text,
-      timestamp: getFormattedTime(),
+    recognition.onstart = () => {
+      if (recognitionRef.current !== recognition) return;
+      setVoiceActivity('listening');
+      setInterimTranscript('');
     };
 
-    const nextMessages = [...messages, userMsg];
-    const conversationPayload = nextMessages
-      .filter((m) => !m.isSystemNotice)
-      .slice(-MAX_HISTORY_MESSAGES)
-      .map((m) => ({ role: m.role, content: m.content }));
+    recognition.onresult = (event) => {
+      if (recognitionRef.current !== recognition || recognitionFinalizedRef.current) return;
 
-    setMessages(nextMessages);
-    if (!textToSend) {
-      setInputValue('');
-    }
-    setIsLoading(true);
+      let interimText = '';
+      let finalText = '';
 
-    streamAbortRef.current?.abort();
-    const abortController = new AbortController();
-    streamAbortRef.current = abortController;
+      for (let i = 0; i < event.results.length; i++) {
+        const result = event.results[i];
+        const transcript = result[0]?.transcript ?? '';
+        if (result.isFinal) {
+          finalText += `${transcript} `;
+        } else {
+          interimText += `${transcript} `;
+        }
+      }
+
+      const cleanInterim = interimText.trim();
+      setInterimTranscript(cleanInterim);
+
+      const cleanFinal = finalText.trim();
+      if (!cleanFinal) return;
+
+      recognitionFinalizedRef.current = true;
+      consecutiveSilenceRef.current = 0;
+      setInterimTranscript('');
+
+      recognitionRef.current = null;
+      try {
+        recognition.stop();
+      } catch {
+        // Ignore stop errors after finalization
+      }
+
+      if (voiceModeRef.current || voiceAutoSendRef.current) {
+        const now = Date.now();
+        if (
+          lastVoiceSubmitRef.current.text === cleanFinal &&
+          now - lastVoiceSubmitRef.current.at < 1500
+        ) {
+          setVoiceActivity('idle');
+          return;
+        }
+        lastVoiceSubmitRef.current = { text: cleanFinal, at: now };
+        void handleSendMessageRef.current(cleanFinal, { fromVoice: true });
+      } else {
+        setInputValue((prev) => (prev ? `${prev} ${cleanFinal}` : cleanFinal).slice(0, MAX_MESSAGE_CHARS));
+        setVoiceActivity('idle');
+        inputRef.current?.focus();
+      }
+    };
+
+    recognition.onerror = (event) => {
+      if (recognitionRef.current !== recognition) return;
+      recognitionRef.current = null;
+      setInterimTranscript('');
+
+      const mapped = mapSpeechErrorMessage(event.error);
+      if (mapped.isFatalPermissionOrSupport) {
+        voiceModeRef.current = false;
+        setVoiceMode(false);
+        setVoiceActivity('idle');
+        setVoiceNotice(mapped.message);
+        return;
+      }
+
+      if (mapped.isSilence) {
+        consecutiveSilenceRef.current += 1;
+        setVoiceActivity('idle');
+        if (voiceModeRef.current && consecutiveSilenceRef.current < 2) {
+          clearResumeListeningTimer();
+          resumeListeningTimerRef.current = window.setTimeout(() => {
+            resumeListeningTimerRef.current = null;
+            if (voiceModeRef.current && isOpenRef.current && !isSendingRef.current) {
+              startListeningRef.current();
+            }
+          }, 450);
+          return;
+        }
+        setVoiceNotice(mapped.message);
+        return;
+      }
+
+      setVoiceActivity('idle');
+      if (mapped.message) {
+        setVoiceNotice(mapped.message);
+      }
+    };
+
+    recognition.onend = () => {
+      if (recognitionRef.current !== recognition) return;
+      recognitionRef.current = null;
+      setInterimTranscript('');
+      if (!recognitionFinalizedRef.current && voiceStateRef.current === 'listening') {
+        setVoiceActivity('idle');
+      }
+    };
 
     try {
-      const response = await fetch('/api/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages: conversationPayload }),
-        signal: abortController.signal,
-      });
+      recognition.start();
+    } catch {
+      recognitionRef.current = null;
+      setVoiceActivity('idle');
+      setVoiceNotice('Unable to start microphone capture. Please check permissions or use text chat.');
+    }
+  }, [clearResumeListeningTimer, setVoiceActivity, stopListening, stopSpeaking]);
 
-      if (!response.ok) {
-        let errorMessage =
-          'Unable to complete your request right now. Please try again or submit a Request a Quote.';
-        let errorCode = '';
+  useEffect(() => {
+    startListeningRef.current = startListening;
+  }, [startListening]);
 
-        try {
-          const errData = (await response.json()) as {
-            error?: string;
-            code?: string;
-            retryAfterSeconds?: number;
-          };
-          if (errData.error) errorMessage = errData.error;
-          if (errData.code) errorCode = errData.code;
+  const handleToggleVoiceMode = () => {
+    if (!speechInputSupported) {
+      setVoiceNotice(
+        'Voice input is not supported in this browser (Chrome/Edge recommended). Text chat works normally below.'
+      );
+      return;
+    }
 
-          if (response.status === 429) {
-            const headerRetry = Number(response.headers.get('Retry-After'));
-            const waitSecs =
-              typeof errData.retryAfterSeconds === 'number' && errData.retryAfterSeconds > 0
-                ? errData.retryAfterSeconds
-                : Number.isFinite(headerRetry) && headerRetry > 0
-                  ? Math.ceil(headerRetry)
-                  : 5;
-            setCooldownSeconds(Math.min(waitSecs, 120));
+    if (voiceModeRef.current) {
+      stopAllVoiceActivity(true);
+      setVoiceNotice(null);
+      return;
+    }
+
+    consecutiveSilenceRef.current = 0;
+    voiceModeRef.current = true;
+    setVoiceMode(true);
+    setActiveTab('chat');
+    setVoiceNotice(null);
+    startListening();
+  };
+
+  const handleEndVoiceMode = () => {
+    stopAllVoiceActivity(true);
+    setVoiceNotice(null);
+  };
+
+  const handleToggleMic = () => {
+    if (voiceStateRef.current === 'listening') {
+      stopListening();
+      return;
+    }
+    consecutiveSilenceRef.current = 0;
+    startListening();
+  };
+
+  const handleToggleMute = () => {
+    const nextMuted = !isMutedRef.current;
+    isMutedRef.current = nextMuted;
+    setIsMuted(nextMuted);
+    if (nextMuted) {
+      stopSpeaking();
+    }
+  };
+
+  const handleLanguageChange = (nextLang: VoiceLanguage) => {
+    voiceLanguageRef.current = nextLang;
+    setVoiceLanguage(nextLang);
+    setVoiceNotice(null);
+    if (voiceStateRef.current === 'listening') {
+      stopListening();
+      startListening();
+    }
+  };
+
+  const handleSendMessage = useCallback(
+    async (textToSend?: string, options?: { fromVoice?: boolean }) => {
+      const rawText = (textToSend ?? inputValue).trim();
+      if (
+        !rawText ||
+        isSendingRef.current ||
+        cooldownSecondsRef.current > 0
+      ) {
+        return;
+      }
+
+      if (rawText === 'Request a Quote for bulk / institutional orders') {
+        stopAllVoiceActivity(true);
+        setActiveTab('quote');
+        return;
+      }
+
+      // Interrupt any active speech or microphone capture before sending
+      stopListening();
+      stopSpeaking();
+      isSendingRef.current = true;
+
+      if (voiceModeRef.current || options?.fromVoice) {
+        setVoiceActivity('thinking');
+      }
+
+      const text = rawText.slice(0, MAX_MESSAGE_CHARS);
+
+      const userMsg: ChatMessage = {
+        id: createMessageId('user'),
+        role: 'user',
+        content: text,
+        timestamp: getFormattedTime(),
+      };
+
+      const nextMessages = [...messages, userMsg];
+      const conversationPayload = nextMessages
+        .filter((m) => !m.isSystemNotice)
+        .slice(-MAX_HISTORY_MESSAGES)
+        .map((m) => ({ role: m.role, content: m.content }));
+
+      setMessages(nextMessages);
+      if (!textToSend) {
+        setInputValue('');
+      }
+      setIsLoading(true);
+
+      streamAbortRef.current?.abort();
+      const abortController = new AbortController();
+      streamAbortRef.current = abortController;
+
+      try {
+        const response = await fetch('/api/chat', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            messages: conversationPayload,
+            voiceMode: voiceModeRef.current || Boolean(options?.fromVoice),
+            language: voiceLanguageRef.current,
+          }),
+          signal: abortController.signal,
+        });
+
+        if (!response.ok) {
+          let errorMessage =
+            'Unable to complete your request right now. Please try again or submit a Request a Quote.';
+          let errorCode = '';
+
+          try {
+            const errData = (await response.json()) as {
+              error?: string;
+              code?: string;
+              retryAfterSeconds?: number;
+            };
+            if (errData.error) errorMessage = errData.error;
+            if (errData.code) errorCode = errData.code;
+
+            if (response.status === 429) {
+              const headerRetry = Number(response.headers.get('Retry-After'));
+              const waitSecs =
+                typeof errData.retryAfterSeconds === 'number' && errData.retryAfterSeconds > 0
+                  ? errData.retryAfterSeconds
+                  : Number.isFinite(headerRetry) && headerRetry > 0
+                    ? Math.ceil(headerRetry)
+                    : 5;
+              setCooldownSeconds(Math.min(waitSecs, 120));
+            }
+          } catch {
+            // Ignore invalid JSON body
           }
-        } catch {
-          // Ignore invalid JSON body
+
+          if (errorCode === 'GROQ_NOT_CONFIGURED' || errorCode === 'GROQ_AUTH_ERROR') {
+            setAiConfigured(false);
+          }
+
+          setVoiceActivity('idle');
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: createMessageId('ai-err'),
+              role: 'assistant',
+              content: errorMessage,
+              timestamp: getFormattedTime(),
+              isSystemNotice: true,
+            },
+          ]);
+          return;
         }
 
-        if (errorCode === 'GROQ_NOT_CONFIGURED' || errorCode === 'GROQ_AUTH_ERROR') {
-          setAiConfigured(false);
+        if (!response.body) {
+          throw new Error('Empty response stream.');
         }
 
+        setAiConfigured(true);
+
+        const reader = response.body.getReader();
+        const decoder = new TextDecoder();
+        const assistantId = createMessageId('ai');
+        let bubbleCreated = false;
+        const collectedChunks: string[] = [];
+
+        const appendChunk = (chunkText: string) => {
+          if (!chunkText) return;
+          collectedChunks.push(chunkText);
+          if (!bubbleCreated) {
+            bubbleCreated = true;
+            setIsLoading(false);
+            setStreamingMessageId(assistantId);
+            setMessages((prev) => [
+              ...prev,
+              {
+                id: assistantId,
+                role: 'assistant',
+                content: chunkText,
+                timestamp: getFormattedTime(),
+              },
+            ]);
+          } else {
+            setMessages((prev) =>
+              prev.map((m) =>
+                m.id === assistantId ? { ...m, content: `${m.content}${chunkText}` } : m
+              )
+            );
+          }
+        };
+
+        while (true) {
+          const { value, done } = await reader.read();
+          if (done) break;
+          appendChunk(decoder.decode(value, { stream: true }));
+        }
+
+        appendChunk(decoder.decode());
+
+        if (!bubbleCreated) {
+          setVoiceActivity('idle');
+          setMessages((prev) => [
+            ...prev,
+            {
+              id: createMessageId('ai-empty'),
+              role: 'assistant',
+              content:
+                'I could not generate a response for that query. Please rephrase your question or use the **Request a Quote** tab.',
+              timestamp: getFormattedTime(),
+              isSystemNotice: true,
+            },
+          ]);
+          return;
+        }
+
+        const fullReply = collectedChunks.join('').trim();
+        if (
+          fullReply &&
+          (voiceModeRef.current || options?.fromVoice) &&
+          !isMutedRef.current &&
+          isOpenRef.current &&
+          activeTabRef.current === 'chat'
+        ) {
+          speakText(fullReply, assistantId);
+        } else {
+          setVoiceActivity('idle');
+        }
+      } catch (err) {
+        if ((err as { name?: string })?.name === 'AbortError') {
+          setVoiceActivity('idle');
+          return;
+        }
+        console.error('Chat streaming error:', err);
+        setVoiceActivity('idle');
         setMessages((prev) => [
           ...prev,
           {
             id: createMessageId('ai-err'),
             role: 'assistant',
-            content: errorMessage,
-            timestamp: getFormattedTime(),
-            isSystemNotice: true,
-          },
-        ]);
-        return;
-      }
-
-      if (!response.body) {
-        throw new Error('Empty response stream.');
-      }
-
-      setAiConfigured(true);
-
-      const reader = response.body.getReader();
-      const decoder = new TextDecoder();
-      const assistantId = createMessageId('ai');
-      let bubbleCreated = false;
-
-      const appendChunk = (chunkText: string) => {
-        if (!chunkText) return;
-        if (!bubbleCreated) {
-          bubbleCreated = true;
-          setIsLoading(false);
-          setStreamingMessageId(assistantId);
-          setMessages((prev) => [
-            ...prev,
-            {
-              id: assistantId,
-              role: 'assistant',
-              content: chunkText,
-              timestamp: getFormattedTime(),
-            },
-          ]);
-        } else {
-          setMessages((prev) =>
-            prev.map((m) =>
-              m.id === assistantId ? { ...m, content: `${m.content}${chunkText}` } : m
-            )
-          );
-        }
-      };
-
-      while (true) {
-        const { value, done } = await reader.read();
-        if (done) break;
-        appendChunk(decoder.decode(value, { stream: true }));
-      }
-
-      appendChunk(decoder.decode());
-
-      if (!bubbleCreated) {
-        setMessages((prev) => [
-          ...prev,
-          {
-            id: createMessageId('ai-empty'),
-            role: 'assistant',
             content:
-              'I could not generate a response for that query. Please rephrase your question or use the **Request a Quote** tab.',
+              'A connection issue occurred while reaching the AI service. You can retry shortly, submit a **Request a Quote**, or reach SRTRONIX on [WhatsApp (+91 70224 29004)](https://wa.me/917022429004).',
             timestamp: getFormattedTime(),
             isSystemNotice: true,
           },
         ]);
+      } finally {
+        isSendingRef.current = false;
+        setIsLoading(false);
+        setStreamingMessageId(null);
+        streamAbortRef.current = null;
       }
-    } catch (err) {
-      if ((err as { name?: string })?.name === 'AbortError') {
-        return;
-      }
-      console.error('Chat streaming error:', err);
-      setMessages((prev) => [
-        ...prev,
-        {
-          id: createMessageId('ai-err'),
-          role: 'assistant',
-          content:
-            'A connection issue occurred while reaching the AI service. You can retry shortly, submit a **Request a Quote**, or reach SRTRONIX on [WhatsApp (+91 70224 29004)](https://wa.me/917022429004).',
-          timestamp: getFormattedTime(),
-          isSystemNotice: true,
-        },
-      ]);
-    } finally {
-      isSendingRef.current = false;
-      setIsLoading(false);
-      setStreamingMessageId(null);
-      streamAbortRef.current = null;
+    },
+    [
+      inputValue,
+      messages,
+      setVoiceActivity,
+      speakText,
+      stopAllVoiceActivity,
+      stopListening,
+      stopSpeaking,
+    ]
+  );
+
+  useEffect(() => {
+    handleSendMessageRef.current = handleSendMessage;
+  }, [handleSendMessage]);
+
+  const handleCloseChat = () => {
+    streamAbortRef.current?.abort();
+    isSendingRef.current = false;
+    setIsLoading(false);
+    setStreamingMessageId(null);
+    stopAllVoiceActivity(true);
+    setIsOpen(false);
+  };
+
+  const handleSwitchTab = (tab: ActiveTab) => {
+    if (tab !== 'chat') {
+      stopAllVoiceActivity(true);
     }
+    setActiveTab(tab);
   };
 
   const handleClearChat = () => {
@@ -456,6 +1011,8 @@ export function AIChatbot() {
     isSendingRef.current = false;
     setIsLoading(false);
     setStreamingMessageId(null);
+    stopAllVoiceActivity(true);
+    setVoiceNotice(null);
     setMessages([WELCOME_MESSAGE]);
   };
 
@@ -747,7 +1304,13 @@ export function AIChatbot() {
 
         <motion.button
           type="button"
-          onClick={() => setIsOpen((prev) => !prev)}
+          onClick={() => {
+            if (isOpen) {
+              handleCloseChat();
+            } else {
+              setIsOpen(true);
+            }
+          }}
           whileHover={{ scale: 1.05 }}
           whileTap={{ scale: 0.95 }}
           aria-label={isOpen ? 'Close AI Assistant' : 'Open AI Assistant'}
@@ -907,6 +1470,22 @@ export function AIChatbot() {
                 {activeTab === 'chat' && (
                   <button
                     type="button"
+                    onClick={handleToggleMute}
+                    title={isMuted ? 'Unmute voice output' : 'Mute voice output'}
+                    aria-label={isMuted ? 'Unmute voice output' : 'Mute voice output'}
+                    className={`p-1 rounded-md transition-colors cursor-pointer ${
+                      isMuted
+                        ? 'bg-red-500/15 text-red-300 hover:bg-red-500/25'
+                        : 'hover:bg-white/10 hover:text-white text-slate-300'
+                    }`}
+                  >
+                    {isMuted ? <VolumeX className="w-3.5 h-3.5" /> : <Volume2 className="w-3.5 h-3.5" />}
+                  </button>
+                )}
+
+                {activeTab === 'chat' && (
+                  <button
+                    type="button"
                     onClick={handleClearChat}
                     title="Clear chat"
                     aria-label="Clear chat"
@@ -918,7 +1497,7 @@ export function AIChatbot() {
 
                 <button
                   type="button"
-                  onClick={() => setIsOpen(false)}
+                  onClick={handleCloseChat}
                   title="Close chat"
                   aria-label="Close chat"
                   className="p-1 rounded-md hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
@@ -932,7 +1511,7 @@ export function AIChatbot() {
             <div className="flex border-b border-slate-800 bg-slate-950/80 px-1.5 py-1 text-[11px] font-medium gap-1">
               <button
                 type="button"
-                onClick={() => setActiveTab('chat')}
+                onClick={() => handleSwitchTab('chat')}
                 className={`flex-1 py-1.5 px-2 rounded-full flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                   activeTab === 'chat'
                     ? 'bg-[#FF6B00] text-white shadow-xs font-semibold'
@@ -945,7 +1524,7 @@ export function AIChatbot() {
 
               <button
                 type="button"
-                onClick={() => setActiveTab('quote')}
+                onClick={() => handleSwitchTab('quote')}
                 className={`flex-1 py-1.5 px-2 rounded-full flex items-center justify-center gap-1.5 transition-all cursor-pointer ${
                   activeTab === 'quote'
                     ? 'bg-[#FF6B00] text-white shadow-xs font-semibold'
@@ -960,6 +1539,141 @@ export function AIChatbot() {
             {/* TAB 1: AI CHAT */}
             {activeTab === 'chat' && (
               <>
+                {/* VOICE CONTROLS SUB-BAR */}
+                <div className="px-2.5 py-1.5 bg-slate-950/90 border-b border-slate-800/80 flex flex-wrap items-center justify-between gap-1.5 text-[10px]">
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={voiceMode ? handleEndVoiceMode : handleToggleVoiceMode}
+                      disabled={cooldownSeconds > 0}
+                      className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-semibold transition-all cursor-pointer disabled:opacity-50 ${
+                        voiceMode
+                          ? 'bg-red-500/20 border border-red-500/45 text-red-200 hover:bg-red-500/30'
+                          : 'bg-[#0f2a4a]/80 border border-[#4A7EB8]/45 text-sky-200 hover:bg-[#153963] hover:text-white'
+                      }`}
+                    >
+                      {voiceMode ? (
+                        <>
+                          <PhoneOff className="w-3 h-3" />
+                          <span>End Voice</span>
+                        </>
+                      ) : (
+                        <>
+                          <AudioLines className="w-3 h-3 text-[#FF8A33]" />
+                          <span>Voice Mode</span>
+                        </>
+                      )}
+                    </button>
+
+                    {(voiceState === 'speaking' || speakingMessageId) && (
+                      <button
+                        type="button"
+                        onClick={stopSpeaking}
+                        title="Stop speaking"
+                        aria-label="Stop speaking"
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-200 hover:bg-amber-500/30 font-medium cursor-pointer"
+                      >
+                        <Square className="w-2.5 h-2.5 fill-current" />
+                        <span>Stop</span>
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex items-center gap-1.5">
+                    {speechInputSupported && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const next = !voiceAutoSend;
+                          voiceAutoSendRef.current = next;
+                          setVoiceAutoSend(next);
+                        }}
+                        title={
+                          voiceAutoSend
+                            ? 'Voice input submits automatically; click to switch to review-before-send'
+                            : 'Voice input fills box for review; click to switch to auto-submit'
+                        }
+                        className="px-2 py-0.5 rounded-full border border-slate-700 bg-slate-900 text-slate-300 hover:text-white hover:border-slate-500 transition-colors cursor-pointer"
+                      >
+                        {voiceAutoSend ? 'Auto-send' : 'Review text'}
+                      </button>
+                    )}
+
+                    <div
+                      className="inline-flex items-center rounded-full border border-slate-800 bg-slate-900 p-0.5"
+                      role="group"
+                      aria-label="Voice language"
+                    >
+                      {VOICE_LANGUAGES.map((lang) => (
+                        <button
+                          key={lang.code}
+                          type="button"
+                          onClick={() => handleLanguageChange(lang.code)}
+                          title={`${lang.label} voice`}
+                          className={`px-1.5 py-0.5 rounded-full text-[9px] font-semibold transition-colors cursor-pointer ${
+                            voiceLanguage === lang.code
+                              ? 'bg-[#FF6B00] text-white'
+                              : 'text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          {lang.shortLabel}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+
+                {/* LIVE VOICE STATUS / NOTICE BANNER */}
+                {(voiceState !== 'idle' || interimTranscript || voiceNotice) && (
+                  <div
+                    className={`px-3 py-1.5 border-b text-[11px] flex items-center justify-between gap-2 ${
+                      voiceNotice && voiceState === 'idle'
+                        ? 'bg-amber-950/50 border-amber-500/30 text-amber-200'
+                        : voiceState === 'listening'
+                          ? 'bg-[#FF6B00]/15 border-[#FF6B00]/35 text-orange-100'
+                          : 'bg-sky-950/50 border-[#4A7EB8]/35 text-sky-100'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2 min-w-0 flex-1">
+                      {voiceState === 'listening' && (
+                        <span className="inline-flex items-end gap-0.5 h-3 shrink-0" aria-hidden="true">
+                          <span className="w-0.5 h-2 bg-[#FF8A33] rounded-full animate-pulse" />
+                          <span className="w-0.5 h-3 bg-[#FF6B00] rounded-full animate-pulse [animation-delay:150ms]" />
+                          <span className="w-0.5 h-1.5 bg-[#FF8A33] rounded-full animate-pulse [animation-delay:300ms]" />
+                        </span>
+                      )}
+                      {voiceState === 'speaking' && (
+                        <Volume2 className="w-3.5 h-3.5 text-cyan-300 animate-pulse shrink-0" />
+                      )}
+                      {voiceState === 'thinking' && (
+                        <AudioLines className="w-3.5 h-3.5 text-sky-300 animate-pulse shrink-0" />
+                      )}
+                      <span className="truncate">
+                        {voiceState === 'listening'
+                          ? interimTranscript
+                            ? `“${interimTranscript}”`
+                            : `Listening (${getLanguageConfig(voiceLanguage).label})... speak now`
+                          : voiceState === 'speaking'
+                            ? `Speaking in ${getLanguageConfig(voiceLanguage).label}...`
+                            : voiceState === 'thinking'
+                              ? 'Processing your voice question...'
+                              : voiceNotice}
+                      </span>
+                    </div>
+
+                    {voiceNotice && voiceState === 'idle' && (
+                      <button
+                        type="button"
+                        onClick={() => setVoiceNotice(null)}
+                        aria-label="Dismiss voice notice"
+                        className="text-amber-300 hover:text-white p-0.5 shrink-0 cursor-pointer"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+                )}
+
                 {aiConfigured === false && (
                   <div className="px-3 py-2 bg-amber-950/60 border-b border-amber-500/30 flex items-start gap-2 text-[11px] text-amber-200">
                     <AlertTriangle className="w-3.5 h-3.5 text-amber-400 shrink-0 mt-0.5" />
@@ -969,7 +1683,7 @@ export function AIChatbot() {
                       server yet. You can still submit a{' '}
                       <button
                         type="button"
-                        onClick={() => setActiveTab('quote')}
+                        onClick={() => handleSwitchTab('quote')}
                         className="underline font-semibold text-white hover:text-[#FF8A33] cursor-pointer"
                       >
                         Request a Quote
@@ -1019,13 +1733,42 @@ export function AIChatbot() {
                             }`}
                           >
                             {!isUser && !isCurrentlyStreaming && (
-                              <button
-                                type="button"
-                                onClick={() => setActiveTab('quote')}
-                                className="text-[9px] text-[#FF8A33] hover:text-white underline cursor-pointer"
-                              >
-                                Request a Quote →
-                              </button>
+                              <div className="flex items-center gap-2">
+                                <button
+                                  type="button"
+                                  onClick={() => handleSwitchTab('quote')}
+                                  className="text-[9px] text-[#FF8A33] hover:text-white underline cursor-pointer"
+                                >
+                                  Request a Quote →
+                                </button>
+                                {speechOutputSupported && (
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      if (speakingMessageId === m.id) {
+                                        stopSpeaking();
+                                      } else {
+                                        speakText(m.content, m.id);
+                                      }
+                                    }}
+                                    title={speakingMessageId === m.id ? 'Stop speaking' : 'Listen to response'}
+                                    aria-label={speakingMessageId === m.id ? 'Stop speaking' : 'Listen to response'}
+                                    className="inline-flex items-center gap-0.5 text-[9px] text-slate-400 hover:text-cyan-300 cursor-pointer"
+                                  >
+                                    {speakingMessageId === m.id ? (
+                                      <>
+                                        <Square className="w-2.5 h-2.5 fill-current text-amber-300" />
+                                        <span className="text-amber-300">Stop</span>
+                                      </>
+                                    ) : (
+                                      <>
+                                        <Volume2 className="w-2.5 h-2.5" />
+                                        <span>Listen</span>
+                                      </>
+                                    )}
+                                  </button>
+                                )}
+                              </div>
                             )}
                             <span className="ml-auto">{m.timestamp}</span>
                           </div>
@@ -1083,7 +1826,7 @@ export function AIChatbot() {
                   <form
                     onSubmit={(e) => {
                       e.preventDefault();
-                      handleSendMessage();
+                      void handleSendMessage();
                     }}
                     className="flex items-center gap-1.5"
                   >
@@ -1096,11 +1839,40 @@ export function AIChatbot() {
                       placeholder={
                         cooldownSeconds > 0
                           ? `Rate limit cooldown (${cooldownSeconds}s)...`
-                          : 'Ask about specs, comparisons, applications...'
+                          : voiceState === 'listening'
+                            ? 'Listening... speak or type here'
+                            : 'Ask or speak about specs, scopes...'
                       }
                       disabled={isLoading || Boolean(streamingMessageId) || cooldownSeconds > 0}
-                      className="flex-1 bg-slate-900 text-white placeholder-slate-500 text-xs px-3 py-2 rounded-lg border border-slate-800 focus:border-[#4A7EB8] focus:outline-none focus:ring-1 focus:ring-[#4A7EB8] transition-all disabled:opacity-50"
+                      className="flex-1 min-w-0 bg-slate-900 text-white placeholder-slate-500 text-xs px-3 py-2 rounded-lg border border-slate-800 focus:border-[#4A7EB8] focus:outline-none focus:ring-1 focus:ring-[#4A7EB8] transition-all disabled:opacity-50"
                     />
+
+                    <button
+                      type="button"
+                      onClick={handleToggleMic}
+                      disabled={isLoading || Boolean(streamingMessageId) || cooldownSeconds > 0}
+                      title={
+                        voiceState === 'listening'
+                          ? 'Stop listening'
+                          : speechInputSupported
+                            ? 'Speak your question'
+                            : 'Voice input unsupported in this browser'
+                      }
+                      aria-label={voiceState === 'listening' ? 'Stop microphone' : 'Start microphone'}
+                      className={`relative flex items-center justify-center w-8 h-8 rounded-full border transition-all cursor-pointer shrink-0 disabled:opacity-40 ${
+                        voiceState === 'listening'
+                          ? 'bg-red-600 border-red-400 text-white animate-pulse'
+                          : speechInputSupported
+                            ? 'bg-slate-900 border-slate-700 text-slate-200 hover:border-[#FF6B00] hover:text-[#FF8A33]'
+                            : 'bg-slate-900/60 border-slate-800 text-slate-500'
+                      }`}
+                    >
+                      {voiceState === 'listening' ? (
+                        <MicOff className="w-3.5 h-3.5" />
+                      ) : (
+                        <Mic className="w-3.5 h-3.5" />
+                      )}
+                    </button>
 
                     <button
                       type="submit"
