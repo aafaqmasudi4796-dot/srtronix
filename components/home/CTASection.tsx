@@ -11,8 +11,18 @@ export function CTASection() {
       <Container>
         <ScrollReveal className="relative rounded-3xl bg-gradient-to-br from-[#060E24] via-[#0B1938] to-[#040B1A] border border-white/10 text-white p-6 sm:p-10 md:p-12 lg:p-16 overflow-hidden shadow-2xl shadow-black">
           {/* Subtle decorative glow accents */}
-          <div className="absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 bg-[#FF6B00]/20 rounded-full blur-3xl pointer-events-none" />
-          <div className="absolute bottom-0 left-0 -ml-20 -mb-20 w-80 h-80 bg-[#2563EB]/20 rounded-full blur-3xl pointer-events-none" />
+          <div
+            className="absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 rounded-full pointer-events-none"
+            style={{
+              background: 'radial-gradient(circle, rgba(255, 107, 0, 0.2) 0%, transparent 70%)',
+            }}
+          />
+          <div
+            className="absolute bottom-0 left-0 -ml-20 -mb-20 w-80 h-80 rounded-full pointer-events-none"
+            style={{
+              background: 'radial-gradient(circle, rgba(37, 99, 235, 0.2) 0%, transparent 70%)',
+            }}
+          />
 
           <div className="relative max-w-3xl mx-auto text-center space-y-6">
             <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/10 backdrop-blur-md text-amber-200 text-xs font-semibold uppercase tracking-wider border border-white/15">

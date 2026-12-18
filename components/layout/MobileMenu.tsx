@@ -80,36 +80,44 @@ export function MobileMenu({ isOpen, onClose, navLinks }: MobileMenuProps) {
                           </button>
                         </div>
 
-                        {isExpanded && (
-                          <div className="pl-4 pr-1 py-2 space-y-1.5 my-1 border-l-2 border-[#FF6B00]/50 ml-3">
-                            <Link
-                              href="/products"
-                              onClick={onClose}
-                              className="block py-1 text-xs font-bold text-[#FF8A33] uppercase tracking-wider"
+                        <AnimatePresence initial={false}>
+                          {isExpanded && (
+                            <motion.div
+                              initial={{ opacity: 0, height: 0 }}
+                              animate={{ opacity: 1, height: 'auto' }}
+                              exit={{ opacity: 0, height: 0 }}
+                              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                              className="overflow-hidden pl-4 pr-1 py-2 space-y-1.5 my-1 border-l-2 border-[#FF6B00]/50 ml-3"
                             >
-                              Explore All Products →
-                            </Link>
-                            {products.map((p) => (
                               <Link
-                                key={p.id}
-                                href={`/products/${p.slug}`}
+                                href="/products"
                                 onClick={onClose}
-                                className="flex items-center gap-2 py-1.5 text-xs text-neutral-300 hover:text-[#FF8A33]"
+                                className="block py-1 text-xs font-bold text-[#FF8A33] uppercase tracking-wider"
                               >
-                                <div className="relative w-5 h-5 rounded bg-[#141418] border border-white/10 shrink-0">
-                                  <Image
-                                    src={p.image}
-                                    alt={p.name}
-                                    fill
-                                    sizes="20px"
-                                    className="object-contain"
-                                  />
-                                </div>
-                                <span className="truncate">{p.name}</span>
+                                Explore All Products →
                               </Link>
-                            ))}
-                          </div>
-                        )}
+                              {products.map((p) => (
+                                <Link
+                                  key={p.id}
+                                  href={`/products/${p.slug}`}
+                                  onClick={onClose}
+                                  className="flex items-center gap-2 py-1.5 text-xs text-neutral-300 hover:text-[#FF8A33]"
+                                >
+                                  <div className="relative w-5 h-5 rounded bg-[#141418] border border-white/10 shrink-0">
+                                    <Image
+                                      src={p.image}
+                                      alt={p.name}
+                                      fill
+                                      sizes="20px"
+                                      className="object-contain"
+                                    />
+                                  </div>
+                                  <span className="truncate">{p.name}</span>
+                                </Link>
+                              ))}
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
                       </div>
                     );
                   }

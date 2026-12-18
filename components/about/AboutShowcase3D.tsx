@@ -1,13 +1,19 @@
 'use client';
 
-import React from 'react';
+import React, { useRef } from 'react';
 import Image from 'next/image';
-import { motion } from 'framer-motion';
+import { motion, useInView, useReducedMotion } from 'framer-motion';
 import { Sparkles, ShieldCheck, Cpu } from 'lucide-react';
 
 export function AboutShowcase3D() {
+  const cardRef = useRef<HTMLDivElement>(null);
+  const isInView = useInView(cardRef, { amount: 0.1 });
+  const prefersReduced = useReducedMotion();
+  const shouldFloat = isInView && !prefersReduced;
+
   return (
     <motion.div
+      ref={cardRef}
       initial={{ opacity: 0, y: 18, scale: 0.98 }}
       whileInView={{ opacity: 1, y: 0, scale: 1 }}
       viewport={{ once: true, amount: 0.15 }}
@@ -16,7 +22,13 @@ export function AboutShowcase3D() {
       className="relative w-full select-none group"
     >
       {/* Subtle Ambient Backlight Glow */}
-      <div className="absolute -inset-1 bg-gradient-to-r from-[#FF6B00]/15 via-amber-500/10 to-[#081938]/10 rounded-3xl blur-xl opacity-40 group-hover:opacity-70 transition-opacity duration-500 pointer-events-none" />
+      <div
+        className="absolute -inset-1 rounded-3xl opacity-40 group-hover:opacity-70 transition-opacity duration-500 pointer-events-none"
+        style={{
+          background:
+            'radial-gradient(ellipse at center, rgba(255, 107, 0, 0.16) 0%, rgba(245, 158, 11, 0.08) 45%, transparent 75%)',
+        }}
+      />
 
       {/* High-Definition Laboratory Facility Showcase Card */}
       <div className="relative w-full rounded-2xl sm:rounded-3xl overflow-hidden border border-white/15 bg-[#0E0E12] shadow-2xl shadow-black transition-all duration-300 hover:border-[#FF6B00]/50">
@@ -33,8 +45,12 @@ export function AboutShowcase3D() {
 
           {/* Floating Facility Badge */}
           <motion.div
-            animate={{ y: [0, -3, 0] }}
-            transition={{ duration: 4.5, repeat: Infinity, ease: 'easeInOut' }}
+            animate={shouldFloat ? { y: [0, -3, 0] } : undefined}
+            transition={
+              shouldFloat
+                ? { duration: 4.5, repeat: Infinity, ease: 'easeInOut' }
+                : undefined
+            }
             className="absolute top-3 sm:top-4 left-3 sm:left-4 z-20 pointer-events-none"
           >
             <span className="inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1 sm:py-1.5 text-[11px] sm:text-xs font-semibold rounded-full bg-black/85 text-[#FF8A33] border border-[#FF6B00]/45 shadow-md backdrop-blur-md">
@@ -45,8 +61,12 @@ export function AboutShowcase3D() {
 
           {/* Top Right Calibration Badge */}
           <motion.div
-            animate={{ y: [0, 3, 0] }}
-            transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+            animate={shouldFloat ? { y: [0, 3, 0] } : undefined}
+            transition={
+              shouldFloat
+                ? { duration: 5, repeat: Infinity, ease: 'easeInOut' }
+                : undefined
+            }
             className="absolute top-3 sm:top-4 right-3 sm:right-4 z-20 pointer-events-none hidden sm:inline-flex"
           >
             <span className="inline-flex items-center gap-1.5 px-3 py-1 sm:px-3.5 sm:py-1.5 text-[11px] sm:text-xs font-semibold rounded-full bg-black/85 text-emerald-400 border border-emerald-500/35 shadow-md backdrop-blur-md">

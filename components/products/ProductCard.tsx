@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { ArrowRight, Sparkles } from 'lucide-react';
 import { Product } from '@/types/product';
 import { Button } from '@/components/ui/Button';
-import { MotionSurface } from '@/components/motion/MotionPrimitives';
+import { TiltSurface } from '@/components/motion/MotionPrimitives';
 
 interface ProductCardProps {
   product: Product;
@@ -15,9 +15,10 @@ interface ProductCardProps {
 
 export function ProductCard({ product, featured = false }: ProductCardProps) {
   return (
-    <MotionSurface
-      hoverY={-4}
-      className={`group relative flex w-full flex-col bg-[#0E0E12] rounded-2xl border border-white/10 hover:border-[#FF6B00]/60 hover:shadow-xl hover:shadow-black transition-colors duration-300 overflow-hidden ${
+    <TiltSurface
+      maxTilt={4}
+      hoverY={-5}
+      className={`group relative flex w-full flex-col bg-[#0E0E12] rounded-2xl border border-white/10 hover:border-[#FF6B00]/60 hover:shadow-2xl hover:shadow-black/80 transition-[border-color,box-shadow] duration-300 overflow-hidden ${
         featured ? 'ring-1 ring-[#FF6B00]/40' : ''
       }`}
     >
@@ -50,7 +51,7 @@ export function ProductCard({ product, featured = false }: ProductCardProps) {
             quality={100}
             unoptimized={true}
             sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-            className="object-contain p-2 group-hover:scale-105 transition-transform duration-500 ease-out"
+            className="object-contain p-2 group-hover:scale-[1.06] transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
           />
         </div>
       </Link>
@@ -98,13 +99,13 @@ export function ProductCard({ product, featured = false }: ProductCardProps) {
 
           <Link
             href={`/products/${product.slug}`}
-            className="inline-flex items-center gap-1 text-xs font-semibold text-white hover:text-[#FF8A33] transition-colors py-1.5 px-2.5 rounded-full hover:bg-white/10"
+            className="group/details inline-flex items-center gap-1.5 text-xs font-semibold text-white hover:text-[#FF8A33] transition-colors py-1.5 px-3 rounded-full hover:bg-white/10"
           >
             <span>View Details</span>
-            <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+            <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1 group-hover/details:translate-x-1.5" />
           </Link>
         </div>
       </div>
-    </MotionSurface>
+    </TiltSurface>
   );
 }

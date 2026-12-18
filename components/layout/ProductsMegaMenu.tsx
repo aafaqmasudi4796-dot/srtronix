@@ -29,13 +29,13 @@ export function ProductsMegaMenu({
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 8, scale: 0.98 }}
+      initial={{ opacity: 0, y: 10, scale: 0.985 }}
       animate={{ opacity: 1, y: 0, scale: 1 }}
-      exit={{ opacity: 0, y: 8, scale: 0.98 }}
-      transition={{ duration: 0.18, ease: 'easeOut' }}
+      exit={{ opacity: 0, y: 8, scale: 0.985 }}
+      transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
       className="absolute top-full left-1/2 -translate-x-1/2 mt-2.5
         z-50 w-[92vw] max-w-5xl overflow-hidden rounded-3xl
-        border border-white/15 bg-[#0B0B0F] p-4 sm:p-5
+        border border-white/15 bg-[#0B0B0F]/98 backdrop-blur-xl p-4 sm:p-5
         text-white shadow-2xl shadow-black/90"
     >
       {/* Top Header */}

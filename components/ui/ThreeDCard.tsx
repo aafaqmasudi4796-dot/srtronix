@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useRef, useState } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'framer-motion';
+import { motion, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
+import { useFinePointerHover } from '@/components/motion/MotionPrimitives';
 
 interface ThreeDCardProps {
   children: React.ReactNode;
@@ -28,6 +29,8 @@ export function ThreeDCard({
 }: ThreeDCardProps) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [isHovered, setIsHovered] = useState(false);
+  const prefersReduced = useReducedMotion();
+  const canTilt = useFinePointerHover() && !prefersReduced;
 
   // Raw mouse coordinates normalized from -1 to 1
   const x = useMotionValue(0);
@@ -47,7 +50,7 @@ export function ThreeDCard({
   const shadowY = useSpring(useTransform(y, [-0.5, 0.5], [24, -12]), springConfig);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
-    if (!cardRef.current) return;
+    if (!canTilt || !cardRef.current) return;
     const rect = cardRef.current.getBoundingClientRect();
     const mouseX = e.clientX - rect.left;
     const mouseY = e.clientY - rect.top;
@@ -58,6 +61,7 @@ export function ThreeDCard({
   };
 
   const handleMouseEnter = () => {
+    if (!canTilt) return;
     setIsHovered(true);
   };
 
@@ -99,13 +103,17 @@ export function ThreeDCard({
 
       {/* 3D TILT BODY */}
       <motion.div
-        style={{
-          rotateX,
-          rotateY,
-          transformStyle: 'preserve-3d',
-        }}
+        style={
+          canTilt
+            ? {
+                rotateX,
+                rotateY,
+                transformStyle: 'preserve-3d',
+              }
+            : undefined
+        }
         animate={{
-          scale: isHovered ? depth : 1,
+          scale: canTilt && isHovered ? depth : 1,
         }}
         transition={{ duration: 0.3, ease: 'easeOut' }}
         className={`relative w-full h-full [transform-style:preserve-3d] ${className}`}

@@ -8,7 +8,8 @@ import {
   ScrollReveal,
   StaggerGroup,
   StaggerItem,
-  MotionSurface,
+  TiltSurface,
+  CountUpMetric,
 } from '@/components/motion/MotionPrimitives';
 
 const CATEGORY_NAMES = [
@@ -71,10 +72,10 @@ export function TrustSection() {
 
             return (
               <StaggerItem key={cat.name} className="flex">
-                <MotionSurface hoverY={-4} className="flex w-full">
+                <TiltSurface maxTilt={4} hoverY={-4} className="flex w-full">
                   <Link
                     href={cat.href}
-                    className="group flex w-full flex-col justify-between rounded-2xl border border-white/10 bg-[#0E0E12] p-5 hover:border-[#FF6B00]/60 transition-all"
+                    className="group flex w-full flex-col justify-between rounded-2xl border border-white/10 bg-[#0E0E12] p-5 hover:border-[#FF6B00]/60 hover:shadow-xl hover:shadow-black/70 transition-[border-color,box-shadow] duration-300"
                   >
                     <div className="flex items-start justify-between gap-2 mb-4">
                       <div>
@@ -103,7 +104,7 @@ export function TrustSection() {
                       />
                     </div>
                   </Link>
-                </MotionSurface>
+                </TiltSurface>
               </StaggerItem>
             );
           })}
@@ -130,7 +131,15 @@ export function TrustSection() {
             {TRUST_METRICS.map((metric) => (
               <StaggerItem key={metric.label} className="space-y-1">
                 <div className="text-xl sm:text-2xl font-extrabold text-white">
-                  {metric.value}
+                  {metric.value === '0.05%' ? (
+                    <CountUpMetric value={0.05} decimals={2} suffix="%" />
+                  ) : metric.value === '100%' ? (
+                    <CountUpMetric value={100} suffix="%" />
+                  ) : metric.value === '1500 mm' ? (
+                    <CountUpMetric value={1500} suffix=" mm" />
+                  ) : (
+                    metric.value
+                  )}
                 </div>
                 <div className="text-xs text-neutral-400 font-medium">{metric.label}</div>
               </StaggerItem>

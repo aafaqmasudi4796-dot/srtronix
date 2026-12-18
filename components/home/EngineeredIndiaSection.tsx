@@ -10,6 +10,8 @@ import {
   StaggerGroup,
   StaggerItem,
   MotionSurface,
+  CountUpMetric,
+  OscilloscopeWaveform,
 } from '@/components/motion/MotionPrimitives';
 
 const SPOTLIGHT_SPECS = [
@@ -26,8 +28,18 @@ export function EngineeredIndiaSection() {
         {/* NUVIO DARK SPOTLIGHT COLLECTION BANNER */}
         <ScrollReveal className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#060B24] via-[#0B1638] to-[#081029] border border-white/10 text-white p-6 sm:p-10 lg:p-12 shadow-2xl shadow-black">
           {/* Ambient Glows */}
-          <div className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-[#FF6B00]/20 blur-[110px]" />
-          <div className="pointer-events-none absolute -bottom-24 left-1/4 w-96 h-96 rounded-full bg-[#2563EB]/25 blur-[120px]" />
+          <div
+            className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full"
+            style={{
+              background: 'radial-gradient(circle, rgba(255, 107, 0, 0.2) 0%, transparent 70%)',
+            }}
+          />
+          <div
+            className="pointer-events-none absolute -bottom-24 left-1/4 w-96 h-96 rounded-full"
+            style={{
+              background: 'radial-gradient(circle, rgba(37, 99, 235, 0.24) 0%, transparent 70%)',
+            }}
+          />
 
           <div className="relative z-10 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             {/* Editorial Content Left */}
@@ -62,9 +74,9 @@ export function EngineeredIndiaSection() {
                 </Link>
               </div>
 
-              {/* 4 Nuvio Translucent Metric Boxes */}
-              <div className="rounded-2xl border border-white/15 bg-white/5 p-4 backdrop-blur-md">
-                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-300 mb-3">
+              {/* 4 Nuvio Translucent Metric Boxes + Subtle Oscilloscope Signal Trace */}
+              <div className="rounded-2xl border border-white/15 bg-white/5 p-4 backdrop-blur-md space-y-3">
+                <div className="text-[11px] font-semibold uppercase tracking-wider text-slate-300">
                   Bengaluru Manufacturing Benchmarks
                 </div>
                 <div className="grid grid-cols-4 gap-2 sm:gap-3 text-center">
@@ -74,7 +86,13 @@ export function EngineeredIndiaSection() {
                       className="rounded-xl border border-white/10 bg-black/25 px-2 py-2.5"
                     >
                       <div className="text-sm sm:text-lg font-extrabold text-white">
-                        {item.value}
+                        {item.value === '0.05%' ? (
+                          <CountUpMetric value={0.05} decimals={2} suffix="%" />
+                        ) : item.value === '100%' ? (
+                          <CountUpMetric value={100} suffix="%" />
+                        ) : (
+                          item.value
+                        )}
                       </div>
                       <div className="text-[10px] sm:text-xs text-slate-400 mt-0.5">
                         {item.label}
@@ -82,6 +100,7 @@ export function EngineeredIndiaSection() {
                     </div>
                   ))}
                 </div>
+                <OscilloscopeWaveform label="CH1 CAL 1.00 kHz · PRECISION TEST SIGNAL" />
               </div>
             </div>
 

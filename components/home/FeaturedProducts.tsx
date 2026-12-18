@@ -10,7 +10,7 @@ import {
   ScrollReveal,
   StaggerGroup,
   StaggerItem,
-  MotionSurface,
+  TiltSurface,
 } from '@/components/motion/MotionPrimitives';
 
 export function FeaturedProducts() {
@@ -49,9 +49,10 @@ export function FeaturedProducts() {
           <StaggerGroup className="grid grid-cols-1 gap-6 sm:gap-7 md:grid-cols-3">
             {featuredItems.map((product) => (
               <StaggerItem key={product.id} className="flex">
-                <MotionSurface
-                  hoverY={-4}
-                  className="group flex w-full flex-col rounded-2xl border border-white/10 bg-[#14141A] p-5 transition-colors hover:border-[#FF6B00]/60"
+                <TiltSurface
+                  maxTilt={4}
+                  hoverY={-5}
+                  className="group flex w-full flex-col rounded-2xl border border-white/10 bg-[#14141A] p-5 transition-[border-color,box-shadow] duration-300 hover:border-[#FF6B00]/60 hover:shadow-2xl hover:shadow-black/80"
                 >
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF6B00]/15 border border-[#FF6B00]/35 px-3 py-1 text-[11px] font-semibold text-[#FF8A33]">
@@ -76,7 +77,7 @@ export function FeaturedProducts() {
                       quality={100}
                       unoptimized={true}
                       sizes="(max-width: 768px) 100vw, 33vw"
-                      className="object-contain p-2 transition-transform duration-500 ease-out group-hover:scale-105"
+                      className="object-contain p-2 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.06]"
                     />
                   </Link>
 
@@ -118,14 +119,14 @@ export function FeaturedProducts() {
 
                       <Link
                         href={`/products/${product.slug}`}
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-neutral-200 hover:text-[#FF8A33] transition-colors"
+                        className="group/details inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold text-neutral-200 hover:bg-white/10 hover:text-[#FF8A33] transition-colors"
                       >
                         <span>View Details</span>
-                        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                        <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1 group-hover/details:translate-x-1.5" />
                       </Link>
                     </div>
                   </div>
-                </MotionSurface>
+                </TiltSurface>
               </StaggerItem>
             ))}
           </StaggerGroup>

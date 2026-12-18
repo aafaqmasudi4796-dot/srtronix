@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useRef, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
+import { motion, useInView, useReducedMotion } from 'framer-motion';
+import { CountUpMetric } from '@/components/motion/MotionPrimitives';
 import {
   ArrowUpRight,
   ArrowRight,
@@ -61,21 +62,38 @@ const fannedCards: FannedCardItem[] = [
   },
 ];
 
+const subscribeMobileQuery = (callback: () => void) => {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return () => {};
+  }
+  const mq = window.matchMedia('(max-width: 639px)');
+  mq.addEventListener('change', callback);
+  return () => mq.removeEventListener('change', callback);
+};
+
+const getMobileQuerySnapshot = () => {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  return window.matchMedia('(max-width: 639px)').matches;
+};
+
 export function About() {
+  const sectionRef = useRef<HTMLElement>(null);
+  const isSectionInView = useInView(sectionRef, { amount: 0.05 });
+  const prefersReduced = useReducedMotion();
+  const shouldFloatBadges = isSectionInView && !prefersReduced;
+
+  const isMobile = useSyncExternalStore(
+    subscribeMobileQuery,
+    getMobileQuerySnapshot,
+    () => false
+  );
+
   const [activeCardIndex, setActiveCardIndex] = useState(1); // starts with flagship workbench (index 1)
   const [isHoveredAll, setIsHoveredAll] = useState(false);
   const [hoveredCardId, setHoveredCardId] = useState<string | null>(null);
-  const [isMobile, setIsMobile] = useState(false);
   const [touchStartX, setTouchStartX] = useState<number | null>(null);
-
-  useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth < 640);
-    };
-    handleResize();
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
 
   const handlePrev = () => {
     setHoveredCardId(null);
@@ -104,6 +122,7 @@ export function About() {
 
   return (
     <section
+      ref={sectionRef}
       id="about"
       className="relative overflow-hidden bg-black border-b border-white/10 pt-14 sm:pt-20 lg:pt-24 pb-10 sm:pb-14 lg:pb-16"
     >
@@ -116,23 +135,27 @@ export function About() {
 
           {/* LEFT CONTENT */}
           <motion.div
-            initial={{ opacity: 0, x: -30 }}
+            initial={{ opacity: 0, x: -24 }}
             whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.75 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
             className="relative z-10 lg:col-span-5 space-y-7"
           >
             {/* FLOATING COLLABORATIVE CURSOR BADGE */}
             <motion.div
               initial={{ x: 10, y: -10 }}
-              animate={{ x: [10, 26, -5, 10], y: [-10, -26, 0, -10] }}
-              transition={{
-                duration: 5,
-                repeat: Infinity,
-                repeatType: 'reverse',
-                ease: 'easeInOut',
-              }}
-              className="pointer-events-none absolute -top-12 right-2 hidden sm:flex items-center gap-1.5 select-none"
+              animate={shouldFloatBadges ? { x: [10, 26, -5, 10], y: [-10, -26, 0, -10] } : undefined}
+              transition={
+                shouldFloatBadges
+                  ? {
+                      duration: 5,
+                      repeat: Infinity,
+                      repeatType: 'reverse',
+                      ease: 'easeInOut',
+                    }
+                  : undefined
+              }
+              className="pointer-events-none absolute -top-12 right-2 hidden sm:flex items-center gap-1.5 select-none will-change-transform"
             >
               <svg
                 className="h-4 w-4 drop-shadow-sm shrink-0 text-[#FF6B00]"
@@ -173,7 +196,9 @@ export function About() {
             {/* HIGH-IMPACT STAT TILES */}
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3.5 pt-1">
               <div className="p-4 rounded-2xl bg-[#0E0E12] border border-white/10 hover:border-[#FF6B00]/50 transition-all duration-300">
-                <div className="text-2xl sm:text-3xl font-extrabold text-white font-mono tracking-tight">11+</div>
+                <div className="text-2xl sm:text-3xl font-extrabold text-white font-mono tracking-tight">
+                  <CountUpMetric value={11} suffix="+" />
+                </div>
                 <div className="text-xs text-neutral-400 mt-1 flex items-center gap-1.5">
                   <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
                   <span>Core Instruments</span>
@@ -189,7 +214,9 @@ export function About() {
               </div>
 
               <div className="col-span-2 sm:col-span-1 p-4 rounded-2xl bg-[#0E0E12] border border-white/10 hover:border-[#FF6B00]/50 transition-all duration-300">
-                <div className="text-2xl sm:text-3xl font-extrabold text-white font-mono tracking-tight">100%</div>
+                <div className="text-2xl sm:text-3xl font-extrabold text-white font-mono tracking-tight">
+                  <CountUpMetric value={100} suffix="%" />
+                </div>
                 <div className="text-xs text-neutral-400 mt-1 flex items-center gap-1.5">
                   <Cpu className="w-3.5 h-3.5 text-[#FF8A33] shrink-0" />
                   <span>India Assembled</span>
@@ -221,10 +248,10 @@ export function About() {
 
           {/* RIGHT: 3D FANNED / STACKED CARDS */}
           <motion.div
-            initial={{ opacity: 0, x: 30 }}
+            initial={{ opacity: 0, x: 24 }}
             whileInView={{ opacity: 1, x: 0 }}
-            viewport={{ once: true, amount: 0.2 }}
-            transition={{ duration: 0.85 }}
+            viewport={{ once: true, amount: 0.15 }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
             className="lg:col-span-7 relative min-h-[460px] sm:min-h-[520px] flex flex-col items-center justify-center"
             onMouseEnter={() => setIsHoveredAll(true)}
             onMouseLeave={() => {
@@ -232,18 +259,27 @@ export function About() {
               setHoveredCardId(null);
             }}
           >
-            <div className="pointer-events-none absolute w-[360px] sm:w-[460px] h-[360px] sm:h-[460px] rounded-full bg-[#FF6B00]/10 blur-3xl" />
+            <div
+              className="pointer-events-none absolute w-[360px] sm:w-[460px] h-[360px] sm:h-[460px] rounded-full"
+              style={{
+                background: 'radial-gradient(circle, rgba(255, 107, 0, 0.1) 0%, transparent 70%)',
+              }}
+            />
 
             <motion.div
               initial={{ x: -10, y: 15 }}
-              animate={{ x: [-10, 8, -25, -10], y: [15, 30, 5, 15] }}
-              transition={{
-                duration: 5.4,
-                repeat: Infinity,
-                repeatType: 'reverse',
-                ease: 'easeInOut',
-              }}
-              className="pointer-events-none absolute -bottom-6 left-6 z-40 hidden sm:flex items-center gap-1.5 select-none"
+              animate={shouldFloatBadges ? { x: [-10, 8, -25, -10], y: [15, 30, 5, 15] } : undefined}
+              transition={
+                shouldFloatBadges
+                  ? {
+                      duration: 5.4,
+                      repeat: Infinity,
+                      repeatType: 'reverse',
+                      ease: 'easeInOut',
+                    }
+                  : undefined
+              }
+              className="pointer-events-none absolute -bottom-6 left-6 z-40 hidden sm:flex items-center gap-1.5 select-none will-change-transform"
             >
               <svg
                 className="h-4 w-4 drop-shadow-sm shrink-0 text-[#FF6B00]"
@@ -306,7 +342,6 @@ export function About() {
                       rotate,
                       scale,
                       opacity,
-                      zIndex,
                     }}
                     transition={{
                       type: 'spring',
@@ -329,11 +364,10 @@ export function About() {
                         setActiveCardIndex(index);
                       }
                     }}
-                    className={`absolute w-[215px] xs:w-[245px] sm:w-[290px] h-[305px] xs:h-[340px] sm:h-[390px] rounded-3xl overflow-hidden border bg-[#0E0E12] shadow-2xl shadow-black cursor-pointer transition-colors duration-300 ${
-                      isCenter
-                        ? 'border-[#FF6B00]/60 ring-1 ring-[#FF6B00]/20'
-                        : 'border-white/10 hover:border-white/25'
-                    }`}
+                    className={`will-change-transform absolute w-[215px] xs:w-[245px] sm:w-[290px] h-[305px] xs:h-[340px] sm:h-[390px] rounded-3xl overflow-hidden border bg-[#0E0E12] shadow-2xl shadow-black cursor-pointer transition-colors duration-300 ${isCenter
+                      ? 'border-[#FF6B00]/60 ring-1 ring-[#FF6B00]/20'
+                      : 'border-white/10 hover:border-white/25'
+                      }`}
                   >
                     <Link
                       href={card.href}
@@ -425,11 +459,10 @@ export function About() {
                       setActiveCardIndex(i);
                     }}
                     aria-label={`Switch to ${c.title}`}
-                    className={`h-2.5 rounded-full transition-all duration-300 cursor-pointer touch-manipulation ${
-                      activeCardIndex === i
-                        ? 'w-7 bg-[#FF6B00]'
-                        : 'w-2 bg-neutral-700 hover:bg-neutral-500'
-                    }`}
+                    className={`h-2.5 rounded-full transition-all duration-300 cursor-pointer touch-manipulation ${activeCardIndex === i
+                      ? 'w-7 bg-[#FF6B00]'
+                      : 'w-2 bg-neutral-700 hover:bg-neutral-500'
+                      }`}
                   />
                 ))}
               </div>

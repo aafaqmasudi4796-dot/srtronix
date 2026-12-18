@@ -1,7 +1,7 @@
 // components/products/ProductCatalogView.tsx
 "use client";
 
-import React, { useState, useMemo } from "react";
+import React, { useState, useMemo, useDeferredValue } from "react";
 import { useSearchParams, useRouter, usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Sparkles, Filter, Search, X } from "lucide-react";
@@ -52,8 +52,10 @@ export function ProductCatalogView() {
     router.replace(pathname, { scroll: false });
   };
 
+  const deferredSearchQuery = useDeferredValue(searchQuery);
+
   const filteredProducts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = deferredSearchQuery.trim().toLowerCase();
     return products.filter((p) => {
       const matchesCategory = selectedCategory === "All" || p.category === selectedCategory;
       if (!matchesCategory) return false;
@@ -67,7 +69,7 @@ export function ProductCatalogView() {
         )
       );
     });
-  }, [selectedCategory, searchQuery]);
+  }, [selectedCategory, deferredSearchQuery]);
 
   return (
     <div className="w-full bg-black text-white min-h-screen">
@@ -139,11 +141,10 @@ export function ProductCatalogView() {
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => handleCategoryChange(cat)}
-                className={`relative shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors duration-200 cursor-pointer ${
-                  isSelected
-                    ? "text-white"
-                    : "border border-white/10 bg-[#0E0E12] text-neutral-300 hover:border-[#FF6B00] hover:text-white"
-                }`}
+                className={`relative shrink-0 rounded-full px-4 py-1.5 text-xs font-semibold transition-colors duration-200 cursor-pointer ${isSelected
+                  ? "text-white"
+                  : "border border-white/10 bg-[#0E0E12] text-neutral-300 hover:border-[#FF6B00] hover:text-white"
+                  }`}
               >
                 {isSelected && (
                   <motion.span
@@ -160,21 +161,17 @@ export function ProductCatalogView() {
 
         {/* PRODUCT GRID */}
         <section aria-label="Instruments catalog grid" className="grid grid-cols-1 gap-6 sm:gap-8 sm:grid-cols-2 lg:grid-cols-3">
-          <AnimatePresence mode="popLayout">
-            {filteredProducts.map((product) => (
-              <motion.div
-                key={product.id}
-                layout
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, scale: 0.96 }}
-                transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                className="flex"
-              >
-                <ProductCard product={product} />
-              </motion.div>
-            ))}
-          </AnimatePresence>
+          {filteredProducts.map((product) => (
+            <motion.div
+              key={product.id}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+              className="flex"
+            >
+              <ProductCard product={product} />
+            </motion.div>
+          ))}
         </section>
 
         <AnimatePresence>

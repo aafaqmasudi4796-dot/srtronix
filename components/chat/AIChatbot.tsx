@@ -208,10 +208,12 @@ export function AIChatbot() {
   const [windowY, setWindowY] = useState(0);
   const [dragResetKey, setDragResetKey] = useState(0);
 
-  // Load live catalog options and refresh AI status while unconfigured
+  // Load live catalog options when opened or once the main thread is idle after initial load
   useEffect(() => {
     if (aiConfigured === true) return;
     let cancelled = false;
+    let idleTimer: number | null = null;
+
     async function loadChatbotMetadata() {
       try {
         const res = await fetch('/api/chat', { method: 'GET' });
@@ -242,9 +244,15 @@ export function AIChatbot() {
       }
     }
 
-    loadChatbotMetadata();
+    if (isOpen) {
+      loadChatbotMetadata();
+    } else {
+      idleTimer = window.setTimeout(loadChatbotMetadata, 1800);
+    }
+
     return () => {
       cancelled = true;
+      if (idleTimer !== null) window.clearTimeout(idleTimer);
     };
   }, [isOpen, aiConfigured]);
 
@@ -1385,7 +1393,7 @@ export function AIChatbot() {
               dockSide === 'right'
                 ? 'right-3 sm:right-5 left-3 sm:left-auto'
                 : 'left-3 sm:left-5 right-3 sm:right-auto'
-            } z-50 w-[calc(100vw-1.5rem)] sm:w-[385px] h-[530px] max-h-[84dvh] flex flex-col rounded-3xl overflow-hidden border border-white/15 bg-[#0A0A0E]/98 backdrop-blur-2xl shadow-2xl shadow-black text-slate-200`}
+            } z-50 w-[calc(100vw-1.5rem)] sm:w-[385px] h-[530px] max-h-[84dvh] flex flex-col rounded-3xl overflow-hidden border border-white/15 bg-[#0A0A0E]/98 backdrop-blur-md shadow-2xl shadow-black text-slate-200`}
           >
             {/* CHAT HEADER */}
             <div
