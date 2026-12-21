@@ -4,13 +4,28 @@ export type GeneratorWaveformType = 'sine' | 'square' | 'triangle';
 
 export type InstrumentTab = 'oscilloscope' | 'generator' | 'spectrum';
 
-export type SpectrumSourceMode = 'synced' | 'single-tone' | 'multi-tone' | 'modulated';
+export type CouplingMode = 'DC' | 'AC' | 'GND';
+
+export type TriggerSlope = 'rising' | 'falling';
+
+export type SpectrumRbw = 'narrow' | 'medium' | 'wide';
+
+export type SpectrumSourceMode =
+  | 'synced'
+  | 'oscilloscope'
+  | 'single-tone'
+  | 'multi-tone'
+  | 'modulated';
 
 export interface OscilloscopeSettings {
   waveform: WaveformType;
   frequencyHz: number;
   amplitudeVp: number;
   offsetV: number;
+  dutyCycle: number; // 10..90 (% for square wave)
+  coupling: CouplingMode;
+  triggerLevelV: number;
+  triggerSlope: TriggerSlope;
   timePerDivSec: number;
   voltsPerDiv: number;
   running: boolean;
@@ -21,6 +36,7 @@ export interface SignalGeneratorSettings {
   frequencyHz: number;
   amplitudeVpp: number;
   offsetV: number;
+  dutyCycle: number; // 10..90 (% for square wave)
   active: boolean;
 }
 
@@ -29,6 +45,7 @@ export interface SpectrumSettings {
   centerFreqHz: number;
   spanHz: number;
   refLevelDbm: number;
+  rbw: SpectrumRbw;
   running: boolean;
   peakHold: boolean;
 }
@@ -39,7 +56,10 @@ export interface SignalMeasurements {
   amplitudeVp: number;
   vpp: number;
   vrms: number;
+  vmax: number;
+  vmin: number;
   offsetV: number;
+  dutyCycle: number;
 }
 
 export interface SpectrumPeak {
@@ -64,7 +84,14 @@ export interface SpectrumTraceResult {
 export const GRID_DIVS_X = 10;
 export const GRID_DIVS_Y = 8;
 
+/**
+ * Simulated front-end attenuation applied before converting Vp into dBm (50 ohm)
+ * so 0.2 Vp–10 Vp signals stay cleanly below 0 dBm without clipping harmonics.
+ */
+export const SIMULATED_INPUT_ATTEN_DB = 30;
+
 export const TIME_DIV_STEPS: number[] = [
+  0.00002, // 20 us/div
   0.00005, // 50 us/div
   0.0001,  // 100 us/div
   0.0002,  // 200 us/div
@@ -96,13 +123,19 @@ export const SPECTRUM_SPAN_STEPS: number[] = [
   100000, // 100 kHz
 ];
 
+export const SPECTRUM_REF_LEVEL_STEPS: number[] = [-20, -10, 0, 10];
+
 export const DEFAULT_OSCILLOSCOPE_SETTINGS: OscilloscopeSettings = {
   waveform: 'sine',
   frequencyHz: 1000,
   amplitudeVp: 2.5,
   offsetV: 0,
-  timePerDivSec: 0.0005, // 500 us/div -> 5 ms full window -> 5 cycles at 1 kHz
-  voltsPerDiv: 1,        // 1 V/div -> +-4V full scale
+  dutyCycle: 50,
+  coupling: 'DC',
+  triggerLevelV: 0,
+  triggerSlope: 'rising',
+  timePerDivSec: 0.0005, // 500 us/div -> 5 ms window -> 5 cycles at 1 kHz
+  voltsPerDiv: 1,        // 1 V/div -> +-4V vertical range
   running: true,
 };
 
@@ -111,6 +144,7 @@ export const DEFAULT_GENERATOR_SETTINGS: SignalGeneratorSettings = {
   frequencyHz: 1000,
   amplitudeVpp: 5.0,
   offsetV: 0.0,
+  dutyCycle: 50,
   active: true,
 };
 
@@ -119,6 +153,7 @@ export const DEFAULT_SPECTRUM_SETTINGS: SpectrumSettings = {
   centerFreqHz: 5000,
   spanHz: 10000,
   refLevelDbm: 0,
+  rbw: 'medium',
   running: true,
   peakHold: true,
 };
@@ -139,7 +174,7 @@ export const WAVEFORM_OPTIONS: {
     id: 'square',
     label: 'Square',
     shortLabel: 'SQR',
-    description: 'Rapid switching between high and low levels rich in odd harmonics.',
+    description: 'Rapid switching between high and low levels with adjustable duty cycle.',
   },
   {
     id: 'triangle',
@@ -166,8 +201,13 @@ export const GENERATOR_WAVEFORM_OPTIONS = WAVEFORM_OPTIONS.filter(
 
 /**
  * Evaluate a normalized periodic waveform in range [-1, 1] at phase in radians.
+ * Optional dutyCycle (10–90%) applies to square waves.
  */
-export function evaluateWaveform(type: WaveformType, phaseRad: number): number {
+export function evaluateWaveform(
+  type: WaveformType,
+  phaseRad: number,
+  dutyCycle = 50
+): number {
   const twoPi = Math.PI * 2;
   const norm = ((phaseRad % twoPi) + twoPi) % twoPi;
   const cycle = norm / twoPi; // [0, 1)
@@ -175,8 +215,10 @@ export function evaluateWaveform(type: WaveformType, phaseRad: number): number {
   switch (type) {
     case 'sine':
       return Math.sin(norm);
-    case 'square':
-      return cycle < 0.5 ? 1 : -1;
+    case 'square': {
+      const dutyFrac = clamp(dutyCycle, 10, 90) / 100;
+      return cycle < dutyFrac ? 1 : -1;
+    }
     case 'triangle':
       if (cycle < 0.25) return cycle * 4;
       if (cycle < 0.75) return 2 - cycle * 4;
@@ -189,14 +231,104 @@ export function evaluateWaveform(type: WaveformType, phaseRad: number): number {
 }
 
 /**
- * Calculate RMS value for an AC waveform centered at zero.
+ * Sample instantaneous voltage honoring coupling mode (DC, AC, GND).
  */
-export function calculateAcRms(type: WaveformType, amplitudeVp: number): number {
+export function sampleCoupledVoltage(
+  type: WaveformType,
+  phaseRad: number,
+  amplitudeVp: number,
+  offsetV: number,
+  coupling: CouplingMode,
+  dutyCycle = 50
+): number {
+  if (coupling === 'GND') return 0;
+  const waveVal = amplitudeVp * evaluateWaveform(type, phaseRad, dutyCycle);
+  if (coupling === 'AC') {
+    // Remove DC mean of asymmetric square wave as well as explicit DC offset
+    const squareMean =
+      type === 'square'
+        ? amplitudeVp * (2 * (clamp(dutyCycle, 10, 90) / 100) - 1)
+        : 0;
+    return waveVal - squareMean;
+  }
+  return offsetV + waveVal;
+}
+
+/**
+ * Calculate effective trigger state and locked horizontal phase offset (in radians)
+ * so the oscilloscope waveform stabilizes at the trigger edge when level is in range.
+ */
+export function computeTriggerLock(
+  waveform: WaveformType,
+  amplitudeVp: number,
+  offsetV: number,
+  triggerLevelV: number,
+  slope: TriggerSlope,
+  coupling: CouplingMode,
+  dutyCycle = 50
+): { triggered: boolean; phaseAtZeroRad: number } {
+  if (coupling === 'GND' || amplitudeVp <= 0.001) {
+    return { triggered: false, phaseAtZeroRad: 0 };
+  }
+
+  const squareMean =
+    coupling === 'AC' && waveform === 'square'
+      ? amplitudeVp * (2 * (clamp(dutyCycle, 10, 90) / 100) - 1)
+      : 0;
+  const effectiveOffset = coupling === 'AC' ? -squareMean : offsetV;
+  const vmin = effectiveOffset - amplitudeVp;
+  const vmax = effectiveOffset + amplitudeVp;
+
+  if (triggerLevelV < vmin || triggerLevelV > vmax) {
+    return { triggered: false, phaseAtZeroRad: 0 };
+  }
+
+  // Normalized level in [-1, 1]
+  const targetNorm = clamp((triggerLevelV - effectiveOffset) / amplitudeVp, -0.999, 0.999);
+  const twoPi = Math.PI * 2;
+  const dutyFrac = clamp(dutyCycle, 10, 90) / 100;
+
+  let cycle = 0;
+  if (waveform === 'sine') {
+    const a = Math.asin(targetNorm); // [-pi/2, pi/2]
+    if (slope === 'rising') {
+      cycle = ((a % twoPi) + twoPi) % twoPi / twoPi;
+    } else {
+      cycle = (Math.PI - a) / twoPi;
+    }
+  } else if (waveform === 'square') {
+    cycle = slope === 'rising' ? 0 : dutyFrac;
+  } else if (waveform === 'triangle') {
+    if (slope === 'rising') {
+      cycle = targetNorm >= 0 ? targetNorm / 4 : 1 + targetNorm / 4;
+    } else {
+      cycle = (2 - targetNorm) / 4;
+    }
+  } else {
+    // sawtooth
+    cycle = slope === 'rising' ? (targetNorm + 1) / 2 : 0;
+  }
+
+  return { triggered: true, phaseAtZeroRad: cycle * twoPi };
+}
+
+/**
+ * Calculate RMS value for an AC waveform centered at zero (supports PWM duty cycle).
+ */
+export function calculateAcRms(
+  type: WaveformType,
+  amplitudeVp: number,
+  dutyCycle = 50
+): number {
   switch (type) {
     case 'sine':
       return amplitudeVp / Math.SQRT2;
-    case 'square':
-      return amplitudeVp;
+    case 'square': {
+      // Total RMS of +-Vp square wave is Vp; AC RMS removes DC mean
+      const d = clamp(dutyCycle, 10, 90) / 100;
+      const mean = 2 * d - 1;
+      return amplitudeVp * Math.sqrt(Math.max(0, 1 - mean * mean));
+    }
     case 'triangle':
     case 'sawtooth':
       return amplitudeVp / Math.sqrt(3);
@@ -206,18 +338,40 @@ export function calculateAcRms(type: WaveformType, amplitudeVp: number): number 
 }
 
 /**
- * Calculate common waveform readout parameters for display.
+ * Calculate complete waveform readout parameters honoring coupling & duty cycle.
  */
 export function calculateMeasurements(
   waveform: WaveformType,
   frequencyHz: number,
   amplitudeVp: number,
-  offsetV = 0
+  offsetV = 0,
+  coupling: CouplingMode = 'DC',
+  dutyCycle = 50
 ): SignalMeasurements {
   const safeFreq = Math.max(0.001, frequencyHz);
+  const safeDuty = waveform === 'square' ? clamp(dutyCycle, 10, 90) : 50;
+
+  if (coupling === 'GND') {
+    return {
+      frequencyHz: safeFreq,
+      periodSec: 1 / safeFreq,
+      amplitudeVp: 0,
+      vpp: 0,
+      vrms: 0,
+      vmax: 0,
+      vmin: 0,
+      offsetV: 0,
+      dutyCycle: safeDuty,
+    };
+  }
+
   const safeAmp = Math.max(0, amplitudeVp);
-  const acRms = calculateAcRms(waveform, safeAmp);
-  const totalRms = Math.sqrt(acRms * acRms + offsetV * offsetV);
+  const squareMean =
+    waveform === 'square' ? safeAmp * (2 * (safeDuty / 100) - 1) : 0;
+  const effectiveOffset = coupling === 'AC' ? -squareMean : offsetV;
+  const acRms = calculateAcRms(waveform, safeAmp, safeDuty);
+  const dcComponent = coupling === 'AC' ? 0 : offsetV + squareMean;
+  const totalRms = Math.sqrt(acRms * acRms + dcComponent * dcComponent);
 
   return {
     frequencyHz: safeFreq,
@@ -225,7 +379,10 @@ export function calculateMeasurements(
     amplitudeVp: safeAmp,
     vpp: safeAmp * 2,
     vrms: totalRms,
-    offsetV,
+    vmax: effectiveOffset + safeAmp,
+    vmin: effectiveOffset - safeAmp,
+    offsetV: coupling === 'AC' ? 0 : offsetV,
+    dutyCycle: safeDuty,
   };
 }
 
@@ -251,7 +408,6 @@ export function calculateAutoSet(
   }
 
   const maxExcursion = Math.max(0.2, Math.abs(amplitudeVp) + Math.abs(offsetV));
-  // Aim for peak excursion at ~2.8 of 4 half-screen vertical divisions
   const targetVoltsPerDiv = maxExcursion / 2.8;
 
   let chosenVolts = VOLT_DIV_STEPS[VOLT_DIV_STEPS.length - 1];
@@ -269,11 +425,9 @@ export function calculateAutoSet(
 }
 
 /**
- * Convert peak voltage (assuming 50 ohm termination with a simulated 30 dB
- * front-end attenuator so 0.2 Vp–10 Vp signals sit cleanly below 0 dBm without clipping).
+ * Convert peak voltage (assuming 50 ohm termination with simulated 30 dB
+ * front-end attenuator) into simulated dBm.
  */
-export const SIMULATED_INPUT_ATTEN_DB = 30;
-
 export function voltsPeakToDbm(vp: number): number {
   const vrms = Math.max(1e-6, vp / Math.SQRT2);
   const powerWatts = (vrms * vrms) / 50;
@@ -281,16 +435,68 @@ export function voltsPeakToDbm(vp: number): number {
 }
 
 /**
- * Analytical Fourier harmonic peaks for educational spectrum simulation.
+ * Iterative Radix-2 Cooley-Tukey FFT (in-place). `re` and `im` lengths must be a power of 2.
+ */
+export function computeRadix2Fft(re: Float64Array, im: Float64Array): void {
+  const n = re.length;
+  // Bit-reversal permutation
+  for (let i = 1, j = 0; i < n; i++) {
+    let bit = n >> 1;
+    while (j & bit) {
+      j ^= bit;
+      bit >>= 1;
+    }
+    j ^= bit;
+    if (i < j) {
+      const tr = re[i];
+      re[i] = re[j];
+      re[j] = tr;
+      const ti = im[i];
+      im[i] = im[j];
+      im[j] = ti;
+    }
+  }
+
+  // Butterfly stages
+  for (let len = 2; len <= n; len <<= 1) {
+    const ang = (-2 * Math.PI) / len;
+    const wlenRe = Math.cos(ang);
+    const wlenIm = Math.sin(ang);
+    const half = len >> 1;
+    for (let i = 0; i < n; i += len) {
+      let wRe = 1;
+      let wIm = 0;
+      for (let j = 0; j < half; j++) {
+        const uRe = re[i + j];
+        const uIm = im[i + j];
+        const vRe = re[i + j + half] * wRe - im[i + j + half] * wIm;
+        const vIm = re[i + j + half] * wIm + im[i + j + half] * wRe;
+        re[i + j] = uRe + vRe;
+        re[i + j + half] = uRe - vRe;
+        im[i + j] = uIm + vIm;
+        im[i + j + half] = uIm - vIm;
+        const nextWRe = wRe * wlenRe - wIm * wlenIm;
+        wIm = wRe * wlenIm + wIm * wlenRe;
+        wRe = nextWRe;
+      }
+    }
+  }
+}
+
+/**
+ * Analytical Fourier harmonic peaks (also accounts for square-wave duty cycle!).
  */
 export function getSimulatedSignalComponents(
   sourceMode: SpectrumSourceMode,
   waveform: WaveformType,
   fundamentalHz: number,
-  amplitudeVp: number
+  amplitudeVp: number,
+  dutyCycle = 50
 ): SpectrumPeak[] {
-  // When synced to a stopped signal generator (0 Vp), return no signal peaks (noise floor only).
-  if (sourceMode === 'synced' && amplitudeVp <= 0.0001) {
+  if (
+    (sourceMode === 'synced' || sourceMode === 'oscilloscope') &&
+    amplitudeVp <= 0.0001
+  ) {
     return [];
   }
 
@@ -299,22 +505,9 @@ export function getSimulatedSignalComponents(
 
   if (sourceMode === 'single-tone') {
     const carrierDbm = clamp(voltsPeakToDbm(safeAmp), -65, -3);
-    peaks.push({
-      frequencyHz: fundamentalHz,
-      powerDbm: carrierDbm,
-      label: 'Carrier',
-    });
-    // Realistic subtle 2nd and 3rd harmonic spurs
-    peaks.push({
-      frequencyHz: fundamentalHz * 2,
-      powerDbm: carrierDbm - 44,
-      label: 'H2',
-    });
-    peaks.push({
-      frequencyHz: fundamentalHz * 3,
-      powerDbm: carrierDbm - 52,
-      label: 'H3',
-    });
+    peaks.push({ frequencyHz: fundamentalHz, powerDbm: carrierDbm, label: 'Carrier' });
+    peaks.push({ frequencyHz: fundamentalHz * 2, powerDbm: carrierDbm - 44, label: 'H2' });
+    peaks.push({ frequencyHz: fundamentalHz * 3, powerDbm: carrierDbm - 52, label: 'H3' });
     return peaks;
   }
 
@@ -340,11 +533,7 @@ export function getSimulatedSignalComponents(
   if (sourceMode === 'modulated') {
     const carrierDbm = clamp(voltsPeakToDbm(safeAmp), -60, -4);
     const modOffset = Math.max(400, fundamentalHz * 0.45);
-    peaks.push({
-      frequencyHz: fundamentalHz,
-      powerDbm: carrierDbm,
-      label: 'fc',
-    });
+    peaks.push({ frequencyHz: fundamentalHz, powerDbm: carrierDbm, label: 'fc' });
     peaks.push({
       frequencyHz: Math.max(50, fundamentalHz - modOffset),
       powerDbm: carrierDbm - 12,
@@ -368,16 +557,24 @@ export function getSimulatedSignalComponents(
     return peaks;
   }
 
-  // Default: 'synced' to exact relative Fourier harmonic amplitudes of the active waveform
-  // (fundamental normalized to the signal's simulated dBm level so harmonics never flatten).
+  // Exact relative Fourier coefficients for time-domain waveforms (including PWM duty cycle!)
+  const d = clamp(dutyCycle, 10, 90) / 100;
   const fundamentalDbm = clamp(voltsPeakToDbm(safeAmp), -65, -4);
   const maxHarmonics = 9;
+  const sinPiD = Math.max(0.05, Math.abs(Math.sin(Math.PI * d)));
+
   for (let n = 1; n <= maxHarmonics; n++) {
     let relAmp = 0;
     if (waveform === 'sine') {
       relAmp = n === 1 ? 1 : n === 2 ? 0.008 : n === 3 ? 0.004 : 0;
     } else if (waveform === 'square') {
-      relAmp = n % 2 === 1 ? 1 / n : 0.005 / n;
+      if (Math.abs(d - 0.5) < 0.01) {
+        relAmp = n % 2 === 1 ? 1 / n : 0.005 / n;
+      } else {
+        // Exact pulse-train Fourier ratio: |sin(n*pi*d) / (n * sin(pi*d))|
+        const raw = Math.abs(Math.sin(n * Math.PI * d)) / (n * sinPiD);
+        relAmp = raw > 0.005 ? raw : 0.003 / n;
+      }
     } else if (waveform === 'triangle') {
       relAmp = n % 2 === 1 ? 1 / (n * n) : 0.004 / n;
     } else {
@@ -385,7 +582,6 @@ export function getSimulatedSignalComponents(
     }
 
     if (relAmp <= 0) continue;
-
     const powerDbm = clamp(fundamentalDbm + 20 * Math.log10(relAmp), -92, -2);
     peaks.push({
       frequencyHz: fundamentalHz * n,
@@ -398,8 +594,8 @@ export function getSimulatedSignalComponents(
 }
 
 /**
- * Generate a simulated spectrum analyser trace using Gaussian RBW lobes
- * around harmonic components plus realistic animated noise floor.
+ * Generate a simulated spectrum analyser trace supporting RBW bandwidths,
+ * exact harmonic synthesis (including PWM duty cycle), and animated noise floor.
  */
 export function generateSpectrumTrace(
   settings: SpectrumSettings,
@@ -407,7 +603,8 @@ export function generateSpectrumTrace(
   fundamentalHz: number,
   amplitudeVp: number,
   numBins: number,
-  phaseTick: number
+  phaseTick: number,
+  dutyCycle = 50
 ): SpectrumTraceResult {
   const minDbm = settings.refLevelDbm - 100;
   const maxDbm = settings.refLevelDbm;
@@ -422,12 +619,18 @@ export function generateSpectrumTrace(
     settings.sourceMode,
     waveform,
     fundamentalHz,
-    amplitudeVp
+    amplitudeVp,
+    dutyCycle
   );
 
-  // Resolution bandwidth lobe sigma scaled smoothly with span
-  const rbwSigma = Math.max(12, settings.spanHz * 0.011);
-  const baseNoiseFloor = settings.refLevelDbm - 86;
+  // RBW controls both Gaussian resolution lobe width and noise floor (narrower RBW = lower noise floor!)
+  const rbwFactor =
+    settings.rbw === 'narrow' ? 0.006 : settings.rbw === 'wide' ? 0.022 : 0.011;
+  const rbwNoiseDeltaDb =
+    settings.rbw === 'narrow' ? -6 : settings.rbw === 'wide' ? 7 : 0;
+
+  const rbwSigma = Math.max(10, settings.spanHz * rbwFactor);
+  const baseNoiseFloor = settings.refLevelDbm - 86 + rbwNoiseDeltaDb;
 
   let peakBinIndex = 0;
   let peakPowerDbm = minDbm;
@@ -437,11 +640,10 @@ export function generateSpectrumTrace(
     const f = startFreqHz + (i / (numBins - 1)) * settings.spanHz;
     freqs[i] = f;
 
-    // Deterministic lightweight pseudo-noise for smooth animated grass floor
     const ripple =
-      Math.sin(i * 0.73 + phaseTick * 1.9) * 1.6 +
-      Math.sin(i * 1.91 - phaseTick * 2.7) * 1.4 +
-      Math.cos(i * 3.17 + phaseTick * 3.4) * 1.1;
+      Math.sin(i * 0.73 + phaseTick * 1.9) * 1.5 +
+      Math.sin(i * 1.91 - phaseTick * 2.7) * 1.3 +
+      Math.cos(i * 3.17 + phaseTick * 3.4) * 1.0;
     let linearMw = Math.pow(10, (baseNoiseFloor + ripple) / 10);
 
     for (let c = 0; c < components.length; c++) {
@@ -450,10 +652,9 @@ export function generateSpectrumTrace(
       if (Math.abs(df) > rbwSigma * 6) continue;
 
       const lobeDb = -0.5 * Math.pow(df / rbwSigma, 2) * 8.68589;
-      // Add subtle realistic drift only when running
-      const jitter = Math.sin(phaseTick * 1.5 + c * 2.1) * 0.25;
+      const jitter = Math.sin(phaseTick * 1.5 + c * 2.1) * 0.22;
       const compDbm = comp.powerDbm + jitter + lobeDb;
-      if (compDbm > minDbm - 10) {
+      if (compDbm > minDbm - 12) {
         linearMw += Math.pow(10, compDbm / 10);
       }
     }
@@ -471,7 +672,7 @@ export function generateSpectrumTrace(
   const visiblePeaks = components
     .filter((p) => p.frequencyHz >= startFreqHz && p.frequencyHz <= stopFreqHz)
     .sort((a, b) => b.powerDbm - a.powerDbm)
-    .slice(0, 5);
+    .slice(0, 6);
 
   return {
     bins,

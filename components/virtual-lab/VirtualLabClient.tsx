@@ -94,10 +94,12 @@ function parseLaunchQuery(searchParams: ReturnType<typeof useSearchParams>) {
     const nextAmp = amp !== undefined ? clamp(amp, 0.2, 10) : DEFAULT_OSCILLOSCOPE_SETTINGS.amplitudeVp;
     const nextOffset = offset ?? 0;
     scope = {
+      ...DEFAULT_OSCILLOSCOPE_SETTINGS,
       waveform: nextWave,
       frequencyHz: nextFreq,
       amplitudeVp: nextAmp,
       offsetV: nextOffset,
+      triggerLevelV: Number(nextOffset.toFixed(1)),
       ...calculateAutoSet(nextFreq, nextAmp, nextOffset),
       running: true,
     };
@@ -105,6 +107,7 @@ function parseLaunchQuery(searchParams: ReturnType<typeof useSearchParams>) {
     const nextGenWave: GeneratorWaveformType =
       validWave === 'square' || validWave === 'triangle' ? validWave : 'sine';
     gen = {
+      ...DEFAULT_GENERATOR_SETTINGS,
       waveform: nextGenWave,
       frequencyHz: freq ?? DEFAULT_GENERATOR_SETTINGS.frequencyHz,
       amplitudeVpp: amp !== undefined ? clamp(amp, 0.4, 20) : DEFAULT_GENERATOR_SETTINGS.amplitudeVpp,
@@ -237,15 +240,19 @@ export function VirtualLabClient() {
       Math.max(0.5, vp),
       offset
     );
-    setScopeSettings({
+    setScopeSettings((prev) => ({
+      ...prev,
       waveform: genSettings.waveform,
       frequencyHz: genSettings.frequencyHz,
       amplitudeVp: vp,
       offsetV: offset,
+      dutyCycle: genSettings.dutyCycle,
+      coupling: 'DC',
+      triggerLevelV: Number(offset.toFixed(1)),
       timePerDivSec: auto.timePerDivSec,
       voltsPerDiv: auto.voltsPerDiv,
       running: true,
-    });
+    }));
     setActiveTab('oscilloscope');
   };
 
@@ -473,6 +480,8 @@ export function VirtualLabClient() {
                 <VirtualOscilloscope
                   settings={scopeSettings}
                   onChange={setScopeSettings}
+                  onPullFromGenerator={handleSendGenToScope}
+                  generatorActive={genSettings.active}
                 />
               )}
               {activeTab === 'generator' && (
@@ -487,9 +496,30 @@ export function VirtualLabClient() {
                 <SpectrumAnalyser
                   settings={spectrumSettings}
                   onChange={setSpectrumSettings}
-                  sourceWaveform={genSettings.waveform}
-                  sourceFrequencyHz={genSettings.frequencyHz}
-                  sourceAmplitudeVp={genSettings.active ? genSettings.amplitudeVpp / 2 : 0}
+                  sourceWaveform={
+                    spectrumSettings.sourceMode === 'oscilloscope'
+                      ? scopeSettings.waveform
+                      : genSettings.waveform
+                  }
+                  sourceFrequencyHz={
+                    spectrumSettings.sourceMode === 'oscilloscope'
+                      ? scopeSettings.frequencyHz
+                      : genSettings.frequencyHz
+                  }
+                  sourceAmplitudeVp={
+                    spectrumSettings.sourceMode === 'oscilloscope'
+                      ? scopeSettings.coupling === 'GND'
+                        ? 0
+                        : scopeSettings.amplitudeVp
+                      : genSettings.active
+                      ? genSettings.amplitudeVpp / 2
+                      : 0
+                  }
+                  sourceDutyCycle={
+                    spectrumSettings.sourceMode === 'oscilloscope'
+                      ? scopeSettings.dutyCycle
+                      : genSettings.dutyCycle
+                  }
                 />
               )}
 

@@ -5,11 +5,14 @@ import { useReducedMotion } from 'framer-motion';
 import { Play, Square, Crosshair, Radio, RotateCcw } from 'lucide-react';
 import {
   DEFAULT_SPECTRUM_SETTINGS,
+  SPECTRUM_REF_LEVEL_STEPS,
   SPECTRUM_SPAN_STEPS,
+  clamp,
   formatFrequency,
   formatSpanLabel,
   generateSpectrumTrace,
   type SpectrumPeak,
+  type SpectrumRbw,
   type SpectrumSettings,
   type SpectrumSourceMode,
   type WaveformType,
@@ -21,10 +24,12 @@ interface SpectrumAnalyserProps {
   sourceWaveform: WaveformType;
   sourceFrequencyHz: number;
   sourceAmplitudeVp: number;
+  sourceDutyCycle: number;
 }
 
 const SOURCE_MODES: { id: SpectrumSourceMode; label: string }[] = [
-  { id: 'synced', label: 'Synced Signal' },
+  { id: 'synced', label: 'Signal Gen' },
+  { id: 'oscilloscope', label: 'Oscilloscope' },
   { id: 'single-tone', label: 'Single Carrier' },
   { id: 'multi-tone', label: 'Multi-Tone' },
   { id: 'modulated', label: 'AM Sidebands' },
@@ -36,14 +41,22 @@ interface PeakSummary {
   detectedPeaks: SpectrumPeak[];
 }
 
+interface HoverCursor {
+  normX: number;
+  freqHz: number;
+  powerDbm: number;
+}
+
 function drawSpectrumCanvas(
   canvas: HTMLCanvasElement,
   settings: SpectrumSettings,
   sourceWaveform: WaveformType,
   sourceFrequencyHz: number,
   sourceAmplitudeVp: number,
+  sourceDutyCycle: number,
   phaseTick: number,
-  peakHoldRef: React.MutableRefObject<Float32Array | null>
+  peakHoldRef: React.MutableRefObject<Float32Array | null>,
+  hoverRef: React.MutableRefObject<HoverCursor | null>
 ): PeakSummary {
   const ctx = canvas.getContext('2d');
   const empty: PeakSummary = {
@@ -75,7 +88,6 @@ function drawSpectrumCanvas(
   const plotW = width - padLeft - padRight;
   const plotH = height - padTop - padBottom;
 
-  // Screen dark navy background
   ctx.fillStyle = '#020813';
   ctx.fillRect(0, 0, width, height);
 
@@ -86,24 +98,21 @@ function drawSpectrumCanvas(
     sourceFrequencyHz,
     sourceAmplitudeVp,
     numBins,
-    phaseTick
+    phaseTick,
+    sourceDutyCycle
   );
 
-  // Peak hold array update
-  if (
-    !peakHoldRef.current ||
-    peakHoldRef.current.length !== numBins
-  ) {
+  // Peak hold array update (never reset on Hold toggle!)
+  if (!peakHoldRef.current || peakHoldRef.current.length !== numBins) {
     peakHoldRef.current = new Float32Array(trace.bins);
-  } else if (settings.peakHold) {
+  } else if (settings.peakHold && settings.running) {
     for (let i = 0; i < numBins; i++) {
       if (trace.bins[i] > peakHoldRef.current[i]) {
         peakHoldRef.current[i] = trace.bins[i];
       } else {
-        // Gentle slow decay so changing parameters refreshes smoothly
         peakHoldRef.current[i] = Math.max(
           trace.bins[i],
-          peakHoldRef.current[i] - 0.12
+          peakHoldRef.current[i] - 0.1
         );
       }
     }
@@ -114,10 +123,9 @@ function drawSpectrumCanvas(
     padTop + ((trace.maxDbm - dbm) / dbRange) * plotH;
   const xForBin = (i: number) => padLeft + (i / (numBins - 1)) * plotW;
 
-  // Grid & axes
-  const vDivs = 10; // 10 dB/div
+  // Grid lines
+  const vDivs = 10;
   const hDivs = 10;
-
   ctx.strokeStyle = 'rgba(74, 126, 184, 0.16)';
   ctx.lineWidth = 1;
   ctx.beginPath();
@@ -133,7 +141,7 @@ function drawSpectrumCanvas(
   }
   ctx.stroke();
 
-  // Y-axis dBm labels
+  // Y-axis labels
   ctx.fillStyle = '#94A3B8';
   ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
   ctx.textAlign = 'right';
@@ -144,7 +152,7 @@ function drawSpectrumCanvas(
     ctx.fillText(`${Math.round(dbm)} dBm`, padLeft - 7, y);
   }
 
-  // X-axis frequency labels (adaptive density prevents overlap on 360px/390px viewports)
+  // Adaptive X-axis labels
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
   const freqLabelSteps = plotW < 320 ? 2 : plotW < 480 ? 4 : 5;
@@ -159,13 +167,12 @@ function drawSpectrumCanvas(
   ctx.strokeStyle = 'rgba(74, 126, 184, 0.45)';
   ctx.strokeRect(padLeft, padTop, plotW, plotH);
 
-  // Clip traces to plot
   ctx.save();
   ctx.beginPath();
   ctx.rect(padLeft, padTop, plotW, plotH);
   ctx.clip();
 
-  // Peak hold trace (subtle blue-violet)
+  // Peak hold trace
   if (settings.peakHold && peakHoldRef.current) {
     ctx.beginPath();
     for (let i = 0; i < numBins; i++) {
@@ -174,12 +181,12 @@ function drawSpectrumCanvas(
       if (i === 0) ctx.moveTo(x, y);
       else ctx.lineTo(x, y);
     }
-    ctx.strokeStyle = 'rgba(96, 165, 250, 0.45)';
+    ctx.strokeStyle = 'rgba(96, 165, 250, 0.5)';
     ctx.lineWidth = 1.25;
     ctx.stroke();
   }
 
-  // Fill beneath live spectrum
+  // Area fill
   const fillGrad = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
   fillGrad.addColorStop(0, 'rgba(245, 158, 11, 0.34)');
   fillGrad.addColorStop(0.65, 'rgba(56, 189, 248, 0.14)');
@@ -195,7 +202,7 @@ function drawSpectrumCanvas(
   ctx.fillStyle = fillGrad;
   ctx.fill();
 
-  // Live spectrum trace
+  // Live trace
   ctx.beginPath();
   for (let i = 0; i < numBins; i++) {
     const x = xForBin(i);
@@ -210,7 +217,7 @@ function drawSpectrumCanvas(
   ctx.stroke();
   ctx.shadowBlur = 0;
 
-  // Peak Marker Diamond + Callout
+  // M1 Peak marker
   const pkX = xForBin(trace.peakBinIndex);
   const pkY = yForDbm(trace.peakPowerDbm);
   ctx.fillStyle = '#38BDF8';
@@ -227,7 +234,7 @@ function drawSpectrumCanvas(
   const markerText = `M1: ${formatFrequency(trace.peakFrequencyHz)}  ${trace.peakPowerDbm.toFixed(1)} dBm`;
   ctx.font = 'bold 10.5px ui-monospace, SFMono-Regular, Menlo, monospace';
   const tw = ctx.measureText(markerText).width + 12;
-  const labelX = Math.min(Math.max(padLeft + 4, pkX - tw / 2), padLeft + plotW - tw - 4);
+  const labelX = clamp(pkX - tw / 2, padLeft + 4, padLeft + plotW - tw - 4);
   const labelY = Math.max(padTop + 4, pkY - 34);
   ctx.fillStyle = 'rgba(8, 25, 56, 0.92)';
   ctx.strokeStyle = 'rgba(56, 189, 248, 0.65)';
@@ -238,6 +245,47 @@ function drawSpectrumCanvas(
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillText(markerText, labelX + 6, labelY + 9.5);
+
+  // Interactive hover crosshair
+  const hover = hoverRef.current;
+  if (hover) {
+    const binIdx = Math.round(clamp(hover.normX, 0, 1) * (numBins - 1));
+    const hx = xForBin(binIdx);
+    const hPower = trace.bins[binIdx];
+    const hFreq = trace.freqs[binIdx];
+    const hy = yForDbm(hPower);
+    hoverRef.current = { normX: hover.normX, freqHz: hFreq, powerDbm: hPower };
+
+    ctx.save();
+    ctx.strokeStyle = 'rgba(226, 232, 240, 0.45)';
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(hx, padTop);
+    ctx.lineTo(hx, padTop + plotH);
+    ctx.moveTo(padLeft, hy);
+    ctx.lineTo(padLeft + plotW, hy);
+    ctx.stroke();
+    ctx.restore();
+
+    ctx.fillStyle = '#FFFFFF';
+    ctx.beginPath();
+    ctx.arc(hx, hy, 3, 0, Math.PI * 2);
+    ctx.fill();
+
+    const hText = `${formatFrequency(hFreq)} · ${hPower.toFixed(1)} dBm`;
+    ctx.font = 'bold 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+    const hw = ctx.measureText(hText).width + 10;
+    const hlx = clamp(hx + 8, padLeft + 4, padLeft + plotW - hw - 4);
+    const hly = clamp(hy + 8, padTop + 4, padTop + plotH - 20);
+    ctx.fillStyle = 'rgba(2, 8, 19, 0.9)';
+    ctx.strokeStyle = 'rgba(251, 191, 36, 0.7)';
+    ctx.fillRect(hlx, hly, hw, 17);
+    ctx.strokeRect(hlx, hly, hw, 17);
+    ctx.fillStyle = '#FEF3C7';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(hText, hlx + 5, hly + 9);
+  }
 
   ctx.restore();
   ctx.restore();
@@ -255,10 +303,12 @@ export function SpectrumAnalyser({
   sourceWaveform,
   sourceFrequencyHz,
   sourceAmplitudeVp,
+  sourceDutyCycle,
 }: SpectrumAnalyserProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
   const peakHoldRef = useRef<Float32Array | null>(null);
+  const hoverRef = useRef<HoverCursor | null>(null);
   const tickRef = useRef(0);
   const prefersReduced = useReducedMotion();
 
@@ -268,9 +318,25 @@ export function SpectrumAnalyser({
     detectedPeaks: [],
   });
 
-  // Reset peak hold whenever window/source changes drastically
+  // Only reset peak hold when window/RBW/source parameters actually change (NOT on Sweep/Hold toggle!)
+  const peakResetKey = [
+    settings.sourceMode,
+    settings.centerFreqHz,
+    settings.spanHz,
+    settings.refLevelDbm,
+    settings.rbw,
+    sourceWaveform,
+    sourceFrequencyHz,
+    sourceAmplitudeVp,
+    sourceDutyCycle,
+  ].join('|');
+
   useEffect(() => {
     peakHoldRef.current = null;
+  }, [peakResetKey]);
+
+  // Redraw immediately on any setting change
+  useEffect(() => {
     if (canvasRef.current) {
       const next = drawSpectrumCanvas(
         canvasRef.current,
@@ -278,12 +344,20 @@ export function SpectrumAnalyser({
         sourceWaveform,
         sourceFrequencyHz,
         sourceAmplitudeVp,
+        sourceDutyCycle,
         tickRef.current,
-        peakHoldRef
+        peakHoldRef,
+        hoverRef
       );
       setPeakSummary(next);
     }
-  }, [settings, sourceWaveform, sourceFrequencyHz, sourceAmplitudeVp]);
+  }, [
+    settings,
+    sourceWaveform,
+    sourceFrequencyHz,
+    sourceAmplitudeVp,
+    sourceDutyCycle,
+  ]);
 
   // Animation loop with visibility + off-screen pause
   useEffect(() => {
@@ -309,10 +383,11 @@ export function SpectrumAnalyser({
           sourceWaveform,
           sourceFrequencyHz,
           sourceAmplitudeVp,
+          sourceDutyCycle,
           tickRef.current,
-          peakHoldRef
+          peakHoldRef,
+          hoverRef
         );
-        // Throttle React state readout updates to ~4Hz to avoid excessive re-renders
         if (now - lastSummaryUpdate > 260) {
           lastSummaryUpdate = now;
           setPeakSummary(summary);
@@ -343,8 +418,10 @@ export function SpectrumAnalyser({
         sourceWaveform,
         sourceFrequencyHz,
         sourceAmplitudeVp,
+        sourceDutyCycle,
         tickRef.current,
-        peakHoldRef
+        peakHoldRef,
+        hoverRef
       );
     });
     ro.observe(canvas);
@@ -374,19 +451,68 @@ export function SpectrumAnalyser({
       io.disconnect();
       document.removeEventListener('visibilitychange', onVis);
     };
-  }, [settings, sourceWaveform, sourceFrequencyHz, sourceAmplitudeVp, prefersReduced]);
+  }, [
+    settings,
+    sourceWaveform,
+    sourceFrequencyHz,
+    sourceAmplitudeVp,
+    sourceDutyCycle,
+    prefersReduced,
+  ]);
 
   const spanIndex = Math.max(
     0,
     SPECTRUM_SPAN_STEPS.findIndex((s) => s === settings.spanHz)
   );
 
-  const handleCenterOnPeak = () => {
+  const handlePointerMove = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const rect = canvas.getBoundingClientRect();
+    const padLeft = 52;
+    const padRight = 18;
+    const plotW = Math.max(1, rect.width - padLeft - padRight);
+    const normX = clamp((e.clientX - rect.left - padLeft) / plotW, 0, 1);
+    hoverRef.current = { normX, freqHz: settings.centerFreqHz, powerDbm: -80 };
+    drawSpectrumCanvas(
+      canvas,
+      settings,
+      sourceWaveform,
+      sourceFrequencyHz,
+      sourceAmplitudeVp,
+      sourceDutyCycle,
+      tickRef.current,
+      peakHoldRef,
+      hoverRef
+    );
+  };
+
+  const handlePointerLeave = () => {
+    hoverRef.current = null;
+    if (canvasRef.current) {
+      drawSpectrumCanvas(
+        canvasRef.current,
+        settings,
+        sourceWaveform,
+        sourceFrequencyHz,
+        sourceAmplitudeVp,
+        sourceDutyCycle,
+        tickRef.current,
+        peakHoldRef,
+        hoverRef
+      );
+    }
+  };
+
+  const handleCenterOnFreq = (freqHz: number) => {
     onChange((prev) => ({
       ...prev,
-      centerFreqHz: Math.max(500, Math.round(peakSummary.peakFrequencyHz / 100) * 100),
+      centerFreqHz: clamp(Math.round(freqHz / 100) * 100, 500, 50000),
     }));
   };
+
+  const isSyncedMode =
+    settings.sourceMode === 'synced' || settings.sourceMode === 'oscilloscope';
 
   return (
     <div
@@ -400,7 +526,7 @@ export function SpectrumAnalyser({
             <Radio className="h-4 w-4" />
           </div>
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
               <span className="font-mono text-xs sm:text-sm font-bold tracking-wider uppercase text-white">
                 SRT-SA Simulated Spectrum Analyser
               </span>
@@ -409,7 +535,7 @@ export function SpectrumAnalyser({
               </span>
             </div>
             <p className="text-[11px] text-slate-400">
-              Frequency-Domain Harmonic Display · Values Are Educational Simulations
+              Harmonic Spectrum · RBW &amp; Ref Level · Hover for Cursor Readout
             </p>
           </div>
         </div>
@@ -419,7 +545,6 @@ export function SpectrumAnalyser({
             type="button"
             onClick={() => onChange((prev) => ({ ...prev, running: true }))}
             aria-pressed={settings.running}
-            aria-label="Run spectrum sweep"
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               settings.running
                 ? 'bg-emerald-600 text-white'
@@ -434,7 +559,6 @@ export function SpectrumAnalyser({
             type="button"
             onClick={() => onChange((prev) => ({ ...prev, running: false }))}
             aria-pressed={!settings.running}
-            aria-label="Freeze spectrum sweep"
             className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
               !settings.running
                 ? 'bg-amber-600 text-white'
@@ -447,8 +571,7 @@ export function SpectrumAnalyser({
 
           <button
             type="button"
-            onClick={handleCenterOnPeak}
-            aria-label="Center spectrum on peak signal"
+            onClick={() => handleCenterOnFreq(peakSummary.peakFrequencyHz)}
             className="inline-flex items-center gap-1.5 rounded-lg border border-[#4A7EB8]/50 bg-[#4A7EB8]/20 px-3 py-1.5 text-xs font-semibold text-sky-200 transition-colors hover:bg-[#4A7EB8]/35 cursor-pointer"
           >
             <Crosshair className="h-3.5 w-3.5" />
@@ -459,9 +582,9 @@ export function SpectrumAnalyser({
             type="button"
             onClick={() => {
               peakHoldRef.current = null;
+              hoverRef.current = null;
               onChange({ ...DEFAULT_SPECTRUM_SETTINGS });
             }}
-            aria-label="Reset spectrum analyser"
             className="inline-flex items-center gap-1.5 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-300 transition-colors hover:bg-white/10 hover:text-white cursor-pointer"
           >
             <RotateCcw className="h-3.5 w-3.5" />
@@ -472,33 +595,37 @@ export function SpectrumAnalyser({
 
       {/* Main Content */}
       <div className="grid grid-cols-1 lg:grid-cols-12">
-        {/* Left: Spectrum Canvas */}
+        {/* Left Canvas */}
         <div className="lg:col-span-8 p-4 sm:p-5 flex flex-col gap-3 border-b lg:border-b-0 lg:border-r border-white/10">
           <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] font-mono text-slate-300 px-1">
-            <div className="flex flex-wrap items-center gap-3">
+            <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
               <span className="text-amber-300 font-semibold">
                 CF {formatFrequency(settings.centerFreqHz)}
               </span>
               <span className="text-slate-500">|</span>
               <span>SPAN {formatSpanLabel(settings.spanHz)}</span>
               <span className="text-slate-500 hidden sm:inline">|</span>
-              <span className="hidden sm:inline">REF {settings.refLevelDbm} dBm · 10 dB/div</span>
+              <span className="hidden sm:inline">
+                REF {settings.refLevelDbm} dBm · RBW {settings.rbw.toUpperCase()}
+              </span>
             </div>
             <span className="text-sky-300">
               {settings.peakHold ? 'PK HOLD ON' : 'LIVE TRACE'}
             </span>
           </div>
 
-          <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] rounded-xl overflow-hidden border border-[#2A4A72] bg-[#020813]">
+          <div className="relative w-full aspect-[16/10] sm:aspect-[16/9] rounded-xl overflow-hidden border border-[#2A4A72] bg-[#020813] cursor-crosshair">
             <canvas
               ref={canvasRef}
+              onPointerMove={handlePointerMove}
+              onPointerLeave={handlePointerLeave}
               role="img"
               aria-label={`Simulated spectrum analyser centered at ${formatFrequency(
                 settings.centerFreqHz
               )} with span ${formatSpanLabel(settings.spanHz)}. Peak detected near ${formatFrequency(
                 peakSummary.peakFrequencyHz
               )}.`}
-              className="block h-full w-full"
+              className="block h-full w-full touch-none"
             />
           </div>
 
@@ -538,18 +665,14 @@ export function SpectrumAnalyser({
           </div>
         </div>
 
-        {/* Right: Controls & Peak Table */}
-        <div className="lg:col-span-4 bg-[#081326] p-4 sm:p-5 space-y-5">
-          {/* Signal Source */}
-          <div className="space-y-2.5">
+        {/* Right Controls */}
+        <div className="lg:col-span-4 bg-[#081326] p-4 sm:p-5 space-y-4">
+          {/* Source Profile */}
+          <div className="space-y-2">
             <label className="text-xs font-bold uppercase tracking-wider text-slate-300">
-              Simulated Input Profile
+              Input Source
             </label>
-            <div
-              role="group"
-              aria-label="Spectrum input profile"
-              className="grid grid-cols-2 gap-2"
-            >
+            <div role="group" aria-label="Spectrum input profile" className="grid grid-cols-2 gap-1.5">
               {SOURCE_MODES.map((m) => {
                 const isActive = settings.sourceMode === m.id;
                 return (
@@ -558,7 +681,7 @@ export function SpectrumAnalyser({
                     type="button"
                     onClick={() => onChange((prev) => ({ ...prev, sourceMode: m.id }))}
                     aria-pressed={isActive}
-                    className={`rounded-xl border px-3 py-2 text-xs font-semibold transition-all cursor-pointer ${
+                    className={`rounded-xl border px-2.5 py-1.5 text-[11.5px] font-semibold transition-all cursor-pointer ${
                       isActive
                         ? 'border-amber-400 bg-amber-500/15 text-amber-200'
                         : 'border-white/10 bg-[#0D1C36] text-slate-300 hover:border-amber-400/50 hover:text-white'
@@ -570,23 +693,22 @@ export function SpectrumAnalyser({
               })}
             </div>
             <p className="text-[11px] text-slate-400 leading-relaxed">
-              {settings.sourceMode === 'synced'
+              {isSyncedMode
                 ? sourceAmplitudeVp <= 0.0001
-                  ? 'Signal Generator output is STOPPED (0 V). Displaying simulated noise floor only.'
-                  : `Mirroring active ${sourceWaveform.toUpperCase()} wave (${formatFrequency(
-                      sourceFrequencyHz
-                    )}) harmonics from the Signal Generator (30 dB sim. attenuation).`
+                  ? 'Signal source output is STOPPED (0 V). Displaying simulated noise floor only.'
+                  : `Mirroring ${
+                      settings.sourceMode === 'oscilloscope' ? 'Oscilloscope' : 'Signal Generator'
+                    }: ${sourceWaveform.toUpperCase()}${
+                      sourceWaveform === 'square' ? ` (${sourceDutyCycle}%)` : ''
+                    } at ${formatFrequency(sourceFrequencyHz)} (30 dB sim. atten.).`
                 : 'Showing a simulated synthetic RF-style test tone profile.'}
             </p>
           </div>
 
           {/* Centre Frequency */}
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label
-                htmlFor="sa-center"
-                className="text-xs font-bold uppercase tracking-wider text-slate-300"
-              >
+              <label htmlFor="sa-center" className="text-xs font-bold uppercase tracking-wider text-slate-300">
                 Centre Frequency
               </label>
               <span className="font-mono text-xs font-semibold text-amber-300 tabular-nums">
@@ -601,26 +723,16 @@ export function SpectrumAnalyser({
               step={100}
               value={settings.centerFreqHz}
               onChange={(e) =>
-                onChange((prev) => ({
-                  ...prev,
-                  centerFreqHz: Number(e.target.value),
-                }))
+                onChange((prev) => ({ ...prev, centerFreqHz: Number(e.target.value) }))
               }
               className="w-full accent-amber-400 cursor-pointer"
             />
-            <div className="flex justify-between font-mono text-[10px] text-slate-500">
-              <span>500 Hz</span>
-              <span>50 kHz</span>
-            </div>
           </div>
 
           {/* Span */}
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label
-                htmlFor="sa-span"
-                className="text-xs font-bold uppercase tracking-wider text-slate-300"
-              >
+              <label htmlFor="sa-span" className="text-xs font-bold uppercase tracking-wider text-slate-300">
                 Frequency Span
               </label>
               <span className="font-mono text-xs font-semibold text-[#38BDF8] tabular-nums">
@@ -643,17 +755,62 @@ export function SpectrumAnalyser({
               }}
               className="w-full accent-[#38BDF8] cursor-pointer"
             />
-            <div className="flex justify-between font-mono text-[10px] text-slate-500">
-              <span>1 kHz</span>
-              <span>100 kHz</span>
+          </div>
+
+          {/* RBW & Reference Level */}
+          <div className="grid grid-cols-2 gap-3 border-t border-white/10 pt-3">
+            <div className="space-y-1.5">
+              <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-300 block">
+                RBW
+              </span>
+              <div className="flex gap-1">
+                {(['narrow', 'medium', 'wide'] as SpectrumRbw[]).map((rbw) => (
+                  <button
+                    key={rbw}
+                    type="button"
+                    aria-pressed={settings.rbw === rbw}
+                    onClick={() => onChange((prev) => ({ ...prev, rbw }))}
+                    className={`flex-1 rounded py-1 font-mono text-[10px] font-bold uppercase transition-colors cursor-pointer ${
+                      settings.rbw === rbw
+                        ? 'bg-[#38BDF8] text-[#040D1E]'
+                        : 'border border-white/15 bg-[#0D1C36] text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {rbw[0]}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-300 block">
+                Ref Level
+              </span>
+              <div className="flex gap-1">
+                {SPECTRUM_REF_LEVEL_STEPS.map((lvl) => (
+                  <button
+                    key={lvl}
+                    type="button"
+                    aria-pressed={settings.refLevelDbm === lvl}
+                    onClick={() => onChange((prev) => ({ ...prev, refLevelDbm: lvl }))}
+                    className={`flex-1 rounded py-1 font-mono text-[9.5px] font-bold transition-colors cursor-pointer ${
+                      settings.refLevelDbm === lvl
+                        ? 'bg-amber-400 text-[#040D1E]'
+                        : 'border border-white/15 bg-[#0D1C36] text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {lvl > 0 ? `+${lvl}` : lvl}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
 
           {/* Peak Hold Toggle */}
-          <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#0D1C36] px-3.5 py-2.5">
+          <div className="flex items-center justify-between rounded-xl border border-white/10 bg-[#0D1C36] px-3.5 py-2">
             <div>
               <div className="text-xs font-semibold text-white">Peak Hold Envelope</div>
-              <div className="text-[10px] text-slate-400">Tracks max level across sweeps</div>
+              <div className="text-[10px] text-slate-400">Preserved when sweep is held</div>
             </div>
             <button
               type="button"
@@ -672,26 +829,28 @@ export function SpectrumAnalyser({
             </button>
           </div>
 
-          {/* Simulated Peaks List */}
-          <div className="space-y-2 border-t border-white/10 pt-3">
+          {/* Clickable Peaks List */}
+          <div className="space-y-1.5 border-t border-white/10 pt-3">
             <div className="text-[11px] font-bold uppercase tracking-wider text-slate-300">
-              Detected Peaks in Window
+              Detected Peaks (Click to Center)
             </div>
             {peakSummary.detectedPeaks.length === 0 ? (
               <p className="text-[11px] text-slate-500">
                 No prominent simulated peaks in this window. Adjust Centre Frequency or widen Span.
               </p>
             ) : (
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 {peakSummary.detectedPeaks.map((p, idx) => (
-                  <div
+                  <button
                     key={`${p.label}-${idx}`}
-                    className="flex items-center justify-between rounded-lg border border-white/10 bg-[#0A1830] px-3 py-1.5 font-mono text-[11px]"
+                    type="button"
+                    onClick={() => handleCenterOnFreq(p.frequencyHz)}
+                    className="flex w-full items-center justify-between rounded-lg border border-white/10 bg-[#0A1830] px-3 py-1.5 font-mono text-[11px] hover:border-[#38BDF8]/60 hover:bg-[#0F2447] transition-colors cursor-pointer"
                   >
                     <span className="text-sky-300 font-semibold">{p.label}</span>
                     <span className="text-slate-200">{formatFrequency(p.frequencyHz)}</span>
                     <span className="text-amber-300">{p.powerDbm.toFixed(1)} dBm</span>
-                  </div>
+                  </button>
                 ))}
               </div>
             )}
