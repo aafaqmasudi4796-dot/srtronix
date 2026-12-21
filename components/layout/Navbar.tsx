@@ -118,6 +118,7 @@ export function Navbar() {
   const navLinks = [
     { name: 'Home', href: '/', menuKey: 'none' as ActiveMenu },
     { name: 'Products', href: '/products', menuKey: 'products' as ActiveMenu },
+    { name: 'Virtual Lab', href: '/virtual-lab', menuKey: 'none' as ActiveMenu },
     { name: 'About', href: '/about', menuKey: 'none' as ActiveMenu },
     { name: 'Contact', href: '/contact', menuKey: 'none' as ActiveMenu },
   ];
@@ -126,11 +127,10 @@ export function Navbar() {
     <>
       {/* BLACK NUVIO HEADER BAR WITH SMOOTH STICKY MOTION */}
       <header
-        className={`fixed inset-x-0 top-0 z-50 w-full backdrop-blur-md transition-colors duration-200 ${
-          isScrolled || isMobileMenuOpen
-            ? 'bg-black/95 border-b border-white/15 shadow-lg shadow-black/60'
-            : 'bg-black/85 border-b border-white/10'
-        }`}
+        className={`fixed inset-x-0 top-0 z-50 w-full backdrop-blur-md transition-colors duration-200 ${isScrolled || isMobileMenuOpen
+          ? 'bg-black/95 border-b border-white/15 shadow-lg shadow-black/60'
+          : 'bg-black/85 border-b border-white/10'
+          }`}
       >
         {/* Top Accent Sweep on Route Change */}
         <AnimatePresence>

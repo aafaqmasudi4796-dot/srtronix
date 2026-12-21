@@ -86,6 +86,7 @@ export function Footer() {
               {[
                 { label: 'Home', href: '/' },
                 { label: 'Products Catalog', href: '/products' },
+                { label: 'Virtual Lab', href: '/virtual-lab' },
                 { label: 'About Us', href: '/about' },
                 { label: 'Contact & Inquiries', href: '/contact' },
               ].map((item) => (

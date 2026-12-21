@@ -1,0 +1,537 @@
+export type WaveformType = 'sine' | 'square' | 'triangle' | 'sawtooth';
+
+export type GeneratorWaveformType = 'sine' | 'square' | 'triangle';
+
+export type InstrumentTab = 'oscilloscope' | 'generator' | 'spectrum';
+
+export type SpectrumSourceMode = 'synced' | 'single-tone' | 'multi-tone' | 'modulated';
+
+export interface OscilloscopeSettings {
+  waveform: WaveformType;
+  frequencyHz: number;
+  amplitudeVp: number;
+  offsetV: number;
+  timePerDivSec: number;
+  voltsPerDiv: number;
+  running: boolean;
+}
+
+export interface SignalGeneratorSettings {
+  waveform: GeneratorWaveformType;
+  frequencyHz: number;
+  amplitudeVpp: number;
+  offsetV: number;
+  active: boolean;
+}
+
+export interface SpectrumSettings {
+  sourceMode: SpectrumSourceMode;
+  centerFreqHz: number;
+  spanHz: number;
+  refLevelDbm: number;
+  running: boolean;
+  peakHold: boolean;
+}
+
+export interface SignalMeasurements {
+  frequencyHz: number;
+  periodSec: number;
+  amplitudeVp: number;
+  vpp: number;
+  vrms: number;
+  offsetV: number;
+}
+
+export interface SpectrumPeak {
+  frequencyHz: number;
+  powerDbm: number;
+  label: string;
+}
+
+export interface SpectrumTraceResult {
+  bins: Float32Array;
+  freqs: Float32Array;
+  startFreqHz: number;
+  stopFreqHz: number;
+  minDbm: number;
+  maxDbm: number;
+  peakFrequencyHz: number;
+  peakPowerDbm: number;
+  peakBinIndex: number;
+  detectedPeaks: SpectrumPeak[];
+}
+
+export const GRID_DIVS_X = 10;
+export const GRID_DIVS_Y = 8;
+
+export const TIME_DIV_STEPS: number[] = [
+  0.00005, // 50 us/div
+  0.0001,  // 100 us/div
+  0.0002,  // 200 us/div
+  0.0005,  // 500 us/div
+  0.001,   // 1 ms/div
+  0.002,   // 2 ms/div
+  0.005,   // 5 ms/div
+  0.01,    // 10 ms/div
+  0.02,    // 20 ms/div
+  0.05,    // 50 ms/div
+];
+
+export const VOLT_DIV_STEPS: number[] = [
+  0.2, // 200 mV/div
+  0.5, // 500 mV/div
+  1,   // 1 V/div
+  2,   // 2 V/div
+  5,   // 5 V/div
+  10,  // 10 V/div
+];
+
+export const SPECTRUM_SPAN_STEPS: number[] = [
+  1000,   // 1 kHz
+  2000,   // 2 kHz
+  5000,   // 5 kHz
+  10000,  // 10 kHz
+  20000,  // 20 kHz
+  50000,  // 50 kHz
+  100000, // 100 kHz
+];
+
+export const DEFAULT_OSCILLOSCOPE_SETTINGS: OscilloscopeSettings = {
+  waveform: 'sine',
+  frequencyHz: 1000,
+  amplitudeVp: 2.5,
+  offsetV: 0,
+  timePerDivSec: 0.0005, // 500 us/div -> 5 ms full window -> 5 cycles at 1 kHz
+  voltsPerDiv: 1,        // 1 V/div -> +-4V full scale
+  running: true,
+};
+
+export const DEFAULT_GENERATOR_SETTINGS: SignalGeneratorSettings = {
+  waveform: 'sine',
+  frequencyHz: 1000,
+  amplitudeVpp: 5.0,
+  offsetV: 0.0,
+  active: true,
+};
+
+export const DEFAULT_SPECTRUM_SETTINGS: SpectrumSettings = {
+  sourceMode: 'synced',
+  centerFreqHz: 5000,
+  spanHz: 10000,
+  refLevelDbm: 0,
+  running: true,
+  peakHold: true,
+};
+
+export const WAVEFORM_OPTIONS: {
+  id: WaveformType;
+  label: string;
+  shortLabel: string;
+  description: string;
+}[] = [
+  {
+    id: 'sine',
+    label: 'Sine',
+    shortLabel: 'SIN',
+    description: 'Pure single-frequency oscillation with smooth harmonic motion.',
+  },
+  {
+    id: 'square',
+    label: 'Square',
+    shortLabel: 'SQR',
+    description: 'Rapid switching between high and low levels rich in odd harmonics.',
+  },
+  {
+    id: 'triangle',
+    label: 'Triangle',
+    shortLabel: 'TRI',
+    description: 'Linear rise and fall slopes with gentler odd-harmonic content.',
+  },
+  {
+    id: 'sawtooth',
+    label: 'Sawtooth',
+    shortLabel: 'SAW',
+    description: 'Steady linear ramp with sharp reset containing even and odd harmonics.',
+  },
+];
+
+export const GENERATOR_WAVEFORM_OPTIONS = WAVEFORM_OPTIONS.filter(
+  (w): w is {
+    id: GeneratorWaveformType;
+    label: string;
+    shortLabel: string;
+    description: string;
+  } => w.id !== 'sawtooth'
+);
+
+/**
+ * Evaluate a normalized periodic waveform in range [-1, 1] at phase in radians.
+ */
+export function evaluateWaveform(type: WaveformType, phaseRad: number): number {
+  const twoPi = Math.PI * 2;
+  const norm = ((phaseRad % twoPi) + twoPi) % twoPi;
+  const cycle = norm / twoPi; // [0, 1)
+
+  switch (type) {
+    case 'sine':
+      return Math.sin(norm);
+    case 'square':
+      return cycle < 0.5 ? 1 : -1;
+    case 'triangle':
+      if (cycle < 0.25) return cycle * 4;
+      if (cycle < 0.75) return 2 - cycle * 4;
+      return cycle * 4 - 4;
+    case 'sawtooth':
+      return cycle * 2 - 1;
+    default:
+      return Math.sin(norm);
+  }
+}
+
+/**
+ * Calculate RMS value for an AC waveform centered at zero.
+ */
+export function calculateAcRms(type: WaveformType, amplitudeVp: number): number {
+  switch (type) {
+    case 'sine':
+      return amplitudeVp / Math.SQRT2;
+    case 'square':
+      return amplitudeVp;
+    case 'triangle':
+    case 'sawtooth':
+      return amplitudeVp / Math.sqrt(3);
+    default:
+      return amplitudeVp / Math.SQRT2;
+  }
+}
+
+/**
+ * Calculate common waveform readout parameters for display.
+ */
+export function calculateMeasurements(
+  waveform: WaveformType,
+  frequencyHz: number,
+  amplitudeVp: number,
+  offsetV = 0
+): SignalMeasurements {
+  const safeFreq = Math.max(0.001, frequencyHz);
+  const safeAmp = Math.max(0, amplitudeVp);
+  const acRms = calculateAcRms(waveform, safeAmp);
+  const totalRms = Math.sqrt(acRms * acRms + offsetV * offsetV);
+
+  return {
+    frequencyHz: safeFreq,
+    periodSec: 1 / safeFreq,
+    amplitudeVp: safeAmp,
+    vpp: safeAmp * 2,
+    vrms: totalRms,
+    offsetV,
+  };
+}
+
+/**
+ * Automatically select ideal horizontal (time/div) and vertical (V/div) scales
+ * so roughly 2.5–3 cycles fill the screen horizontally and ~60–75% vertically.
+ */
+export function calculateAutoSet(
+  frequencyHz: number,
+  amplitudeVp: number,
+  offsetV = 0
+): Pick<OscilloscopeSettings, 'timePerDivSec' | 'voltsPerDiv'> {
+  const period = 1 / Math.max(1, frequencyHz);
+  const targetTotalTime = period * 3.0;
+  const targetTimePerDiv = targetTotalTime / GRID_DIVS_X;
+
+  let chosenTime = TIME_DIV_STEPS[TIME_DIV_STEPS.length - 1];
+  for (const step of TIME_DIV_STEPS) {
+    if (step >= targetTimePerDiv * 0.85) {
+      chosenTime = step;
+      break;
+    }
+  }
+
+  const maxExcursion = Math.max(0.2, Math.abs(amplitudeVp) + Math.abs(offsetV));
+  // Aim for peak excursion at ~2.8 of 4 half-screen vertical divisions
+  const targetVoltsPerDiv = maxExcursion / 2.8;
+
+  let chosenVolts = VOLT_DIV_STEPS[VOLT_DIV_STEPS.length - 1];
+  for (const step of VOLT_DIV_STEPS) {
+    if (step >= targetVoltsPerDiv) {
+      chosenVolts = step;
+      break;
+    }
+  }
+
+  return {
+    timePerDivSec: chosenTime,
+    voltsPerDiv: chosenVolts,
+  };
+}
+
+/**
+ * Convert peak voltage (assuming 50 ohm termination with a simulated 30 dB
+ * front-end attenuator so 0.2 Vp–10 Vp signals sit cleanly below 0 dBm without clipping).
+ */
+export const SIMULATED_INPUT_ATTEN_DB = 30;
+
+export function voltsPeakToDbm(vp: number): number {
+  const vrms = Math.max(1e-6, vp / Math.SQRT2);
+  const powerWatts = (vrms * vrms) / 50;
+  return 10 * Math.log10(powerWatts * 1000) - SIMULATED_INPUT_ATTEN_DB;
+}
+
+/**
+ * Analytical Fourier harmonic peaks for educational spectrum simulation.
+ */
+export function getSimulatedSignalComponents(
+  sourceMode: SpectrumSourceMode,
+  waveform: WaveformType,
+  fundamentalHz: number,
+  amplitudeVp: number
+): SpectrumPeak[] {
+  // When synced to a stopped signal generator (0 Vp), return no signal peaks (noise floor only).
+  if (sourceMode === 'synced' && amplitudeVp <= 0.0001) {
+    return [];
+  }
+
+  const safeAmp = Math.max(0.05, amplitudeVp);
+  const peaks: SpectrumPeak[] = [];
+
+  if (sourceMode === 'single-tone') {
+    const carrierDbm = clamp(voltsPeakToDbm(safeAmp), -65, -3);
+    peaks.push({
+      frequencyHz: fundamentalHz,
+      powerDbm: carrierDbm,
+      label: 'Carrier',
+    });
+    // Realistic subtle 2nd and 3rd harmonic spurs
+    peaks.push({
+      frequencyHz: fundamentalHz * 2,
+      powerDbm: carrierDbm - 44,
+      label: 'H2',
+    });
+    peaks.push({
+      frequencyHz: fundamentalHz * 3,
+      powerDbm: carrierDbm - 52,
+      label: 'H3',
+    });
+    return peaks;
+  }
+
+  if (sourceMode === 'multi-tone') {
+    const baseDbm = clamp(voltsPeakToDbm(safeAmp), -60, -6);
+    const ratios = [
+      { mult: 1, delta: 0, label: 'F1' },
+      { mult: 2.35, delta: -8, label: 'F2' },
+      { mult: 3.8, delta: -14, label: 'F3' },
+      { mult: 5.5, delta: -21, label: 'F4' },
+      { mult: 7.2, delta: -28, label: 'F5' },
+    ];
+    for (const r of ratios) {
+      peaks.push({
+        frequencyHz: fundamentalHz * r.mult,
+        powerDbm: baseDbm + r.delta,
+        label: r.label,
+      });
+    }
+    return peaks;
+  }
+
+  if (sourceMode === 'modulated') {
+    const carrierDbm = clamp(voltsPeakToDbm(safeAmp), -60, -4);
+    const modOffset = Math.max(400, fundamentalHz * 0.45);
+    peaks.push({
+      frequencyHz: fundamentalHz,
+      powerDbm: carrierDbm,
+      label: 'fc',
+    });
+    peaks.push({
+      frequencyHz: Math.max(50, fundamentalHz - modOffset),
+      powerDbm: carrierDbm - 12,
+      label: 'LSB1',
+    });
+    peaks.push({
+      frequencyHz: fundamentalHz + modOffset,
+      powerDbm: carrierDbm - 12,
+      label: 'USB1',
+    });
+    peaks.push({
+      frequencyHz: Math.max(50, fundamentalHz - modOffset * 2),
+      powerDbm: carrierDbm - 26,
+      label: 'LSB2',
+    });
+    peaks.push({
+      frequencyHz: fundamentalHz + modOffset * 2,
+      powerDbm: carrierDbm - 26,
+      label: 'USB2',
+    });
+    return peaks;
+  }
+
+  // Default: 'synced' to exact relative Fourier harmonic amplitudes of the active waveform
+  // (fundamental normalized to the signal's simulated dBm level so harmonics never flatten).
+  const fundamentalDbm = clamp(voltsPeakToDbm(safeAmp), -65, -4);
+  const maxHarmonics = 9;
+  for (let n = 1; n <= maxHarmonics; n++) {
+    let relAmp = 0;
+    if (waveform === 'sine') {
+      relAmp = n === 1 ? 1 : n === 2 ? 0.008 : n === 3 ? 0.004 : 0;
+    } else if (waveform === 'square') {
+      relAmp = n % 2 === 1 ? 1 / n : 0.005 / n;
+    } else if (waveform === 'triangle') {
+      relAmp = n % 2 === 1 ? 1 / (n * n) : 0.004 / n;
+    } else {
+      relAmp = 1 / n;
+    }
+
+    if (relAmp <= 0) continue;
+
+    const powerDbm = clamp(fundamentalDbm + 20 * Math.log10(relAmp), -92, -2);
+    peaks.push({
+      frequencyHz: fundamentalHz * n,
+      powerDbm,
+      label: n === 1 ? 'f₀' : `${n}f₀`,
+    });
+  }
+
+  return peaks;
+}
+
+/**
+ * Generate a simulated spectrum analyser trace using Gaussian RBW lobes
+ * around harmonic components plus realistic animated noise floor.
+ */
+export function generateSpectrumTrace(
+  settings: SpectrumSettings,
+  waveform: WaveformType,
+  fundamentalHz: number,
+  amplitudeVp: number,
+  numBins: number,
+  phaseTick: number
+): SpectrumTraceResult {
+  const minDbm = settings.refLevelDbm - 100;
+  const maxDbm = settings.refLevelDbm;
+  const halfSpan = settings.spanHz / 2;
+  const startFreqHz = Math.max(0, settings.centerFreqHz - halfSpan);
+  const stopFreqHz = startFreqHz + settings.spanHz;
+
+  const bins = new Float32Array(numBins);
+  const freqs = new Float32Array(numBins);
+
+  const components = getSimulatedSignalComponents(
+    settings.sourceMode,
+    waveform,
+    fundamentalHz,
+    amplitudeVp
+  );
+
+  // Resolution bandwidth lobe sigma scaled smoothly with span
+  const rbwSigma = Math.max(12, settings.spanHz * 0.011);
+  const baseNoiseFloor = settings.refLevelDbm - 86;
+
+  let peakBinIndex = 0;
+  let peakPowerDbm = minDbm;
+  let peakFrequencyHz = startFreqHz;
+
+  for (let i = 0; i < numBins; i++) {
+    const f = startFreqHz + (i / (numBins - 1)) * settings.spanHz;
+    freqs[i] = f;
+
+    // Deterministic lightweight pseudo-noise for smooth animated grass floor
+    const ripple =
+      Math.sin(i * 0.73 + phaseTick * 1.9) * 1.6 +
+      Math.sin(i * 1.91 - phaseTick * 2.7) * 1.4 +
+      Math.cos(i * 3.17 + phaseTick * 3.4) * 1.1;
+    let linearMw = Math.pow(10, (baseNoiseFloor + ripple) / 10);
+
+    for (let c = 0; c < components.length; c++) {
+      const comp = components[c];
+      const df = f - comp.frequencyHz;
+      if (Math.abs(df) > rbwSigma * 6) continue;
+
+      const lobeDb = -0.5 * Math.pow(df / rbwSigma, 2) * 8.68589;
+      // Add subtle realistic drift only when running
+      const jitter = Math.sin(phaseTick * 1.5 + c * 2.1) * 0.25;
+      const compDbm = comp.powerDbm + jitter + lobeDb;
+      if (compDbm > minDbm - 10) {
+        linearMw += Math.pow(10, compDbm / 10);
+      }
+    }
+
+    const dbm = clamp(10 * Math.log10(linearMw), minDbm, maxDbm);
+    bins[i] = dbm;
+
+    if (dbm > peakPowerDbm) {
+      peakPowerDbm = dbm;
+      peakBinIndex = i;
+      peakFrequencyHz = f;
+    }
+  }
+
+  const visiblePeaks = components
+    .filter((p) => p.frequencyHz >= startFreqHz && p.frequencyHz <= stopFreqHz)
+    .sort((a, b) => b.powerDbm - a.powerDbm)
+    .slice(0, 5);
+
+  return {
+    bins,
+    freqs,
+    startFreqHz,
+    stopFreqHz,
+    minDbm,
+    maxDbm,
+    peakFrequencyHz,
+    peakPowerDbm,
+    peakBinIndex,
+    detectedPeaks: visiblePeaks,
+  };
+}
+
+export function clamp(val: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, val));
+}
+
+export function formatFrequency(hz: number): string {
+  if (!Number.isFinite(hz) || hz < 0) return '0 Hz';
+  if (hz >= 1_000_000) return `${(hz / 1_000_000).toFixed(2)} MHz`;
+  if (hz >= 1_000) {
+    const khz = hz / 1_000;
+    return `${khz >= 100 ? khz.toFixed(1) : khz >= 10 ? khz.toFixed(2) : khz.toFixed(3)} kHz`;
+  }
+  return `${hz >= 100 ? hz.toFixed(0) : hz.toFixed(1)} Hz`;
+}
+
+export function formatTime(sec: number): string {
+  if (!Number.isFinite(sec) || sec <= 0) return '—';
+  if (sec >= 1) return `${sec.toFixed(2)} s`;
+  if (sec >= 1e-3) return `${(sec * 1e3).toFixed(2)} ms`;
+  if (sec >= 1e-6) return `${(sec * 1e6).toFixed(1)} µs`;
+  return `${(sec * 1e9).toFixed(0)} ns`;
+}
+
+export function formatTimePerDiv(sec: number): string {
+  if (sec >= 1) return `${sec} s/div`;
+  if (sec >= 1e-3) {
+    const ms = sec * 1e3;
+    return `${Number.isInteger(ms) ? ms : ms.toFixed(1)} ms/div`;
+  }
+  const us = sec * 1e6;
+  return `${Math.round(us)} µs/div`;
+}
+
+export function formatVoltsPerDiv(v: number): string {
+  if (v < 1) return `${Math.round(v * 1000)} mV/div`;
+  return `${v} V/div`;
+}
+
+export function formatVoltage(v: number): string {
+  const abs = Math.abs(v);
+  if (abs < 0.001) return '0.00 V';
+  if (abs < 1) return `${(v * 1000).toFixed(0)} mV`;
+  return `${v.toFixed(2)} V`;
+}
+
+export function formatSpanLabel(hz: number): string {
+  if (hz >= 1000) return `${hz / 1000} kHz`;
+  return `${hz} Hz`;
+}
