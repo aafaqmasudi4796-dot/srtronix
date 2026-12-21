@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { VirtualLabClient } from '@/components/virtual-lab/VirtualLabClient';
 import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
@@ -51,7 +52,15 @@ export default function VirtualLabPage() {
           { name: 'Virtual Lab', path: '/virtual-lab' },
         ]}
       />
-      <VirtualLabClient />
+      <Suspense
+        fallback={
+          <div className="min-h-[60vh] flex items-center justify-center bg-white text-sm text-slate-500 font-mono">
+            Loading SRTRONIX Virtual Lab…
+          </div>
+        }
+      >
+        <VirtualLabClient />
+      </Suspense>
     </>
   );
 }

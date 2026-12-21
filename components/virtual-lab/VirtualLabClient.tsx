@@ -1,27 +1,34 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useSearchParams } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Activity,
   Waves,
   Radio,
-  ArrowLeft,
   ArrowDown,
   Info,
   BookOpen,
+  Bookmark,
+  Check,
 } from 'lucide-react';
 import {
   DEFAULT_GENERATOR_SETTINGS,
   DEFAULT_OSCILLOSCOPE_SETTINGS,
   DEFAULT_SPECTRUM_SETTINGS,
   calculateAutoSet,
+  clamp,
+  formatFrequency,
+  type GeneratorWaveformType,
   type InstrumentTab,
   type OscilloscopeSettings,
   type SignalGeneratorSettings,
   type SpectrumSettings,
+  type WaveformType,
 } from '@/lib/virtual-lab/signalEngine';
+import { saveLabSnapshot } from '@/lib/virtual-lab/workspaceStorage';
 import { VirtualOscilloscope } from './VirtualOscilloscope';
 import { SignalGenerator } from './SignalGenerator';
 import { SpectrumAnalyser } from './SpectrumAnalyser';
@@ -60,17 +67,159 @@ const INSTRUMENT_TABS: {
   },
 ];
 
+const VALID_WAVEFORMS: readonly WaveformType[] = ['sine', 'square', 'triangle', 'sawtooth'];
+
+function parseLaunchQuery(searchParams: ReturnType<typeof useSearchParams>) {
+  const instParam = searchParams.get('instrument');
+  const waveParam = searchParams.get('wave') as WaveformType | null;
+  const freqParam = searchParams.get('freq');
+  const ampParam = searchParams.get('amp');
+  const offsetParam = searchParams.get('offset');
+
+  const validTab: InstrumentTab =
+    instParam === 'generator' || instParam === 'spectrum' ? instParam : 'oscilloscope';
+  const validWave: WaveformType | undefined =
+    waveParam && VALID_WAVEFORMS.includes(waveParam) ? waveParam : undefined;
+  const freq = freqParam ? clamp(Number(freqParam) || 1000, 50, 25000) : undefined;
+  const amp = ampParam !== null ? clamp(Number(ampParam) || 2.5, 0.2, 20) : undefined;
+  const offset = offsetParam !== null ? clamp(Number(offsetParam) || 0, -5, 5) : undefined;
+
+  let scope: OscilloscopeSettings = { ...DEFAULT_OSCILLOSCOPE_SETTINGS };
+  let gen: SignalGeneratorSettings = { ...DEFAULT_GENERATOR_SETTINGS };
+  let spectrum: SpectrumSettings = { ...DEFAULT_SPECTRUM_SETTINGS };
+
+  if (instParam === 'oscilloscope' && (validWave || freq || amp !== undefined || offset !== undefined)) {
+    const nextWave = validWave ?? DEFAULT_OSCILLOSCOPE_SETTINGS.waveform;
+    const nextFreq = freq ?? DEFAULT_OSCILLOSCOPE_SETTINGS.frequencyHz;
+    const nextAmp = amp !== undefined ? clamp(amp, 0.2, 10) : DEFAULT_OSCILLOSCOPE_SETTINGS.amplitudeVp;
+    const nextOffset = offset ?? 0;
+    scope = {
+      waveform: nextWave,
+      frequencyHz: nextFreq,
+      amplitudeVp: nextAmp,
+      offsetV: nextOffset,
+      ...calculateAutoSet(nextFreq, nextAmp, nextOffset),
+      running: true,
+    };
+  } else if (instParam === 'generator' && (validWave || freq || amp !== undefined || offset !== undefined)) {
+    const nextGenWave: GeneratorWaveformType =
+      validWave === 'square' || validWave === 'triangle' ? validWave : 'sine';
+    gen = {
+      waveform: nextGenWave,
+      frequencyHz: freq ?? DEFAULT_GENERATOR_SETTINGS.frequencyHz,
+      amplitudeVpp: amp !== undefined ? clamp(amp, 0.4, 20) : DEFAULT_GENERATOR_SETTINGS.amplitudeVpp,
+      offsetV: offset ?? 0,
+      active: true,
+    };
+  } else if (instParam === 'spectrum' && (validWave || freq || amp !== undefined)) {
+    const nextGenWave: GeneratorWaveformType =
+      validWave === 'square' || validWave === 'triangle' ? validWave : 'sine';
+    const nextFreq = freq ?? DEFAULT_GENERATOR_SETTINGS.frequencyHz;
+    gen = {
+      ...gen,
+      waveform: nextGenWave,
+      frequencyHz: nextFreq,
+      amplitudeVpp: amp !== undefined ? clamp(amp, 0.4, 20) : gen.amplitudeVpp,
+      active: true,
+    };
+    spectrum = {
+      ...spectrum,
+      sourceMode: 'synced',
+      centerFreqHz: clamp(Math.round((nextFreq * 4) / 100) * 100, 500, 50000),
+      spanHz: nextFreq * 8 <= 10000 ? 10000 : 20000,
+      running: true,
+    };
+  }
+
+  return { validTab, scope, gen, spectrum };
+}
+
 export function VirtualLabClient() {
-  const [activeTab, setActiveTab] = useState<InstrumentTab>('oscilloscope');
+  const searchParams = useSearchParams();
+  const queryStr = searchParams.toString();
+
+  const [prevQueryStr, setPrevQueryStr] = useState(queryStr);
+  const [activeTab, setActiveTab] = useState<InstrumentTab>(() => parseLaunchQuery(searchParams).validTab);
   const [scopeSettings, setScopeSettings] = useState<OscilloscopeSettings>(
-    DEFAULT_OSCILLOSCOPE_SETTINGS
+    () => parseLaunchQuery(searchParams).scope
   );
   const [genSettings, setGenSettings] = useState<SignalGeneratorSettings>(
-    DEFAULT_GENERATOR_SETTINGS
+    () => parseLaunchQuery(searchParams).gen
   );
   const [spectrumSettings, setSpectrumSettings] = useState<SpectrumSettings>(
-    DEFAULT_SPECTRUM_SETTINGS
+    () => parseLaunchQuery(searchParams).spectrum
   );
+  const [savedFeedback, setSavedFeedback] = useState(false);
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Sync instrument & preset state when URL query changes during client navigation
+  if (prevQueryStr !== queryStr) {
+    setPrevQueryStr(queryStr);
+    const parsed = parseLaunchQuery(searchParams);
+    setActiveTab(parsed.validTab);
+    if (searchParams.get('wave') || searchParams.get('freq') || searchParams.get('amp') || searchParams.get('offset')) {
+      setScopeSettings(parsed.scope);
+      setGenSettings(parsed.gen);
+      setSpectrumSettings(parsed.spectrum);
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+    };
+  }, []);
+
+  // Scroll directly to the instrument bench when opened via an instrument link, experiment, project, or saved snapshot
+  useEffect(() => {
+    if (!searchParams.get('instrument')) return;
+    const timer = window.setTimeout(() => {
+      document.getElementById('instrument-bench')?.scrollIntoView({
+        behavior: 'smooth',
+        block: 'start',
+      });
+    }, 120);
+    return () => window.clearTimeout(timer);
+  }, [searchParams]);
+
+  const handleSaveSnapshot = () => {
+    if (activeTab === 'oscilloscope') {
+      saveLabSnapshot({
+        label: `Oscilloscope · ${scopeSettings.waveform.toUpperCase()} ${formatFrequency(
+          scopeSettings.frequencyHz
+        )}`,
+        instrument: 'oscilloscope',
+        waveform: scopeSettings.waveform,
+        frequencyHz: scopeSettings.frequencyHz,
+        amplitudeVp: scopeSettings.amplitudeVp,
+        offsetV: scopeSettings.offsetV,
+      });
+    } else if (activeTab === 'generator') {
+      saveLabSnapshot({
+        label: `Generator · ${genSettings.waveform.toUpperCase()} ${formatFrequency(
+          genSettings.frequencyHz
+        )}`,
+        instrument: 'generator',
+        waveform: genSettings.waveform,
+        frequencyHz: genSettings.frequencyHz,
+        amplitudeVp: genSettings.amplitudeVpp / 2,
+        offsetV: genSettings.offsetV,
+      });
+    } else {
+      saveLabSnapshot({
+        label: `Spectrum · ${formatFrequency(spectrumSettings.centerFreqHz)} CF`,
+        instrument: 'spectrum',
+        waveform: genSettings.waveform,
+        frequencyHz: genSettings.frequencyHz,
+        amplitudeVp: genSettings.active ? genSettings.amplitudeVpp / 2 : 0,
+        offsetV: genSettings.offsetV,
+      });
+    }
+
+    setSavedFeedback(true);
+    if (savedTimerRef.current) clearTimeout(savedTimerRef.current);
+    savedTimerRef.current = setTimeout(() => setSavedFeedback(false), 2200);
+  };
 
   const scrollToBench = (tab?: InstrumentTab) => {
     if (tab) setActiveTab(tab);
@@ -122,7 +271,7 @@ export function VirtualLabClient() {
   return (
     <div className="min-h-screen bg-white text-[#081938]">
       {/* Dark Navy Precision Lab Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#030A18] via-[#081938] to-[#0B224A] pt-24 sm:pt-28 pb-14 sm:pb-16 text-white border-b border-[#1E3A5F]">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#030A18] via-[#081938] to-[#0B224A] pt-10 sm:pt-12 pb-12 sm:pb-14 text-white border-b border-[#1E3A5F]">
         {/* Subtle technical engineering grid */}
         <div
           className="pointer-events-none absolute inset-0 opacity-35"
@@ -143,15 +292,7 @@ export function VirtualLabClient() {
         />
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-7">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3.5 py-1.5 text-xs font-semibold text-slate-200 transition-colors hover:border-[#4A7EB8] hover:bg-white/10 hover:text-white"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Back to Website</span>
-            </Link>
-
+          <div className="flex flex-wrap items-center justify-end gap-3 mb-5">
             <span className="inline-flex items-center gap-2 rounded-full border border-[#4A7EB8]/45 bg-[#4A7EB8]/15 px-3.5 py-1 text-[11px] font-mono uppercase tracking-wider text-sky-200">
               <span className="h-1.5 w-1.5 rounded-full bg-[#38BDF8]" />
               Interactive Simulation Environment
@@ -288,12 +429,32 @@ export function VirtualLabClient() {
               })}
             </div>
 
-            <Link
-              href="/products"
-              className="text-xs sm:text-sm font-semibold text-[#4A7EB8] hover:text-[#081938] transition-colors"
-            >
-              Browse Real Lab Equipment →
-            </Link>
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={handleSaveSnapshot}
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#081938] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8] cursor-pointer"
+              >
+                {savedFeedback ? (
+                  <>
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                    <span className="text-emerald-700">Saved</span>
+                  </>
+                ) : (
+                  <>
+                    <Bookmark className="h-3.5 w-3.5 text-[#1D4ED8]" />
+                    <span>Save to Workspace</span>
+                  </>
+                )}
+              </button>
+
+              <Link
+                href="/products"
+                className="text-xs sm:text-sm font-semibold text-[#4A7EB8] hover:text-[#081938] transition-colors"
+              >
+                Browse Real Lab Equipment →
+              </Link>
+            </div>
           </div>
 
           {/* Active Instrument Panel */}

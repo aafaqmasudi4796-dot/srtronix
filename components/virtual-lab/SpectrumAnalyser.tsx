@@ -144,10 +144,10 @@ function drawSpectrumCanvas(
     ctx.fillText(`${Math.round(dbm)} dBm`, padLeft - 7, y);
   }
 
-  // X-axis frequency labels
+  // X-axis frequency labels (adaptive density prevents overlap on 360px/390px viewports)
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
-  const freqLabelSteps = 5;
+  const freqLabelSteps = plotW < 320 ? 2 : plotW < 480 ? 4 : 5;
   for (let i = 0; i <= freqLabelSteps; i++) {
     const frac = i / freqLabelSteps;
     const f = trace.startFreqHz + frac * (trace.stopFreqHz - trace.startFreqHz);

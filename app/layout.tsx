@@ -3,10 +3,7 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 
 import './globals.css';
-import Navbar from '@/components/layout/Navbar';
-import { Footer } from '@/components/layout/Footer';
-import { AIChatbot } from '@/components/chat/AIChatbot';
-import { ThreeDBackground } from '@/components/ui/ThreeDBackground';
+import { SiteShell } from '@/components/layout/SiteShell';
 import { MotionProvider } from '@/components/motion/MotionPrimitives';
 import { SITE_URL, DEFAULT_KEYWORDS, SITE_LEGAL_NAME } from '@/lib/site';
 import { RootJsonLd } from '@/components/seo/JsonLd';
@@ -91,15 +88,7 @@ export default function RootLayout({
       >
         <MotionProvider>
           <RootJsonLd />
-          <ThreeDBackground />
-          <Navbar />
-
-          <main className="flex-1 min-w-0 w-full overflow-x-hidden">
-            {children}
-          </main>
-
-          <Footer />
-          <AIChatbot />
+          <SiteShell>{children}</SiteShell>
         </MotionProvider>
       </body>
     </html>
