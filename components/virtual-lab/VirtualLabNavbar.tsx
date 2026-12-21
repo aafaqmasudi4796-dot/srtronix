@@ -396,19 +396,11 @@ export function VirtualLabNavbar() {
                           {sessionUser.email}
                         </div>
                       </div>
-                      <Link
-                        href="/virtual-lab/workspace"
-                        onClick={() => setIsAccountOpen(false)}
-                        className="mt-1 flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
-                      >
-                        <User className="h-3.5 w-3.5" />
-                        <span>My Workspace</span>
-                      </Link>
                       <button
                         type="button"
                         disabled={isSigningOut}
                         onClick={handleSignOut}
-                        className="flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50 cursor-pointer"
+                        className="mt-1 flex w-full items-center gap-2 rounded-md px-2.5 py-2 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50 cursor-pointer"
                       >
                         <LogOut className="h-3.5 w-3.5" />
                         <span>{isSigningOut ? 'Signing out…' : 'Sign Out'}</span>

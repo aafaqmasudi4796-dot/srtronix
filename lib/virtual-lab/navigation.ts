@@ -14,7 +14,7 @@ export interface LabInstrumentNavItem {
 }
 
 export interface LabNavLink {
-  id: 'dashboard' | 'instruments' | 'experiments' | 'learning' | 'projects' | 'workspace';
+  id: 'dashboard' | 'instruments' | 'experiments' | 'learning';
   label: string;
   href: string;
   hasDropdown?: boolean;
@@ -60,8 +60,6 @@ export const LAB_NAV_LINKS: LabNavLink[] = [
   { id: 'instruments', label: 'Instruments', href: '/virtual-lab?instrument=oscilloscope', hasDropdown: true },
   { id: 'experiments', label: 'Experiments', href: '/virtual-lab/experiments' },
   { id: 'learning', label: 'Learning', href: '/virtual-lab/learning' },
-  { id: 'projects', label: 'Projects', href: '/virtual-lab/projects' },
-  { id: 'workspace', label: 'My Workspace', href: '/virtual-lab/workspace' },
 ];
 
 export const LAB_INSTRUMENTS: LabInstrumentNavItem[] = [
