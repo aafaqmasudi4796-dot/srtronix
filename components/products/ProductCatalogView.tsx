@@ -8,6 +8,7 @@ import { Sparkles, Filter, Search, X } from "lucide-react";
 import { products } from "@/data/products";
 import { Container } from "@/components/ui/Container";
 import { ProductCard } from "@/components/products/ProductCard";
+import { ProductComparisonTable } from "@/components/products/ProductComparisonTable";
 import { HeroMotion } from "@/components/motion/MotionPrimitives";
 
 export function ProductCatalogView() {
@@ -196,6 +197,12 @@ export function ProductCatalogView() {
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* PRODUCT COMPARISON TABLE */}
+        <ProductComparisonTable
+          products={filteredProducts}
+          selectedCategory={selectedCategory}
+        />
       </Container>
     </div>
   );

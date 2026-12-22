@@ -231,17 +231,15 @@ export function VirtualLabNavbar() {
                       }}
                       aria-expanded={isInstrumentsOpen}
                       aria-haspopup="menu"
-                      className={`inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] ${
-                        isInstrumentsOpen
-                          ? 'bg-slate-100 text-[#081938]'
-                          : 'text-slate-700 hover:bg-slate-100 hover:text-[#081938]'
-                      }`}
+                      className={`inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] ${isInstrumentsOpen
+                        ? 'bg-slate-100 text-[#081938]'
+                        : 'text-slate-700 hover:bg-slate-100 hover:text-[#081938]'
+                        }`}
                     >
                       <span>{item.label}</span>
                       <ChevronDown
-                        className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-150 ${
-                          isInstrumentsOpen ? 'rotate-180 text-[#1D4ED8]' : ''
-                        }`}
+                        className={`h-3.5 w-3.5 text-slate-400 transition-transform duration-150 ${isInstrumentsOpen ? 'rotate-180 text-[#1D4ED8]' : ''
+                          }`}
                       />
                     </button>
 
@@ -343,11 +341,10 @@ export function VirtualLabNavbar() {
                   key={item.id}
                   href={item.href}
                   aria-current={active ? 'page' : undefined}
-                  className={`relative rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] ${
-                    active
-                      ? 'text-[#1D4ED8] bg-blue-50/70 font-semibold'
-                      : 'text-slate-700 hover:bg-slate-100 hover:text-[#081938]'
-                  }`}
+                  className={`relative rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8] ${active
+                    ? 'text-[#1D4ED8] bg-blue-50/70 font-semibold'
+                    : 'text-slate-700 hover:bg-slate-100 hover:text-[#081938]'
+                    }`}
                 >
                   {item.label}
                   {active && (
@@ -416,20 +413,32 @@ export function VirtualLabNavbar() {
               className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 px-3 py-1.5 text-xs font-semibold text-[#081938] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span>Back to SRTRONIX</span>
+              <span>SRTRONIX Website</span>
             </Link>
           </div>
 
-          {/* Mobile Hamburger Trigger */}
-          <button
-            type="button"
-            onClick={() => setIsMobileOpen((prev) => !prev)}
-            aria-label={isMobileOpen ? 'Close Virtual Lab menu' : 'Open Virtual Lab menu'}
-            aria-expanded={isMobileOpen}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 text-[#081938] hover:bg-slate-100 lg:hidden cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
-          >
-            {isMobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-          </button>
+          {/* Mobile Quick Back + Hamburger Trigger */}
+          <div className="flex items-center gap-2 lg:hidden">
+            <Link
+              href="/"
+              aria-label="Back to SRTRONIX Website"
+              className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2.5 py-2 text-[11px] font-semibold text-[#081938] hover:border-[#1D4ED8] hover:text-[#1D4ED8] transition-colors whitespace-nowrap"
+            >
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
+              <span className="hidden sm:inline">SRTRONIX Website</span>
+              <span className="sm:hidden">Website</span>
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => setIsMobileOpen((prev) => !prev)}
+              aria-label={isMobileOpen ? 'Close Virtual Lab menu' : 'Open Virtual Lab menu'}
+              aria-expanded={isMobileOpen}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-md border border-slate-200 text-[#081938] hover:bg-slate-100 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1D4ED8]"
+            >
+              {isMobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -487,9 +496,8 @@ export function VirtualLabNavbar() {
                         >
                           <span>{item.label}</span>
                           <ChevronDown
-                            className={`h-4 w-4 text-slate-400 transition-transform ${
-                              isMobileInstrumentsOpen ? 'rotate-180 text-[#1D4ED8]' : ''
-                            }`}
+                            className={`h-4 w-4 text-slate-400 transition-transform ${isMobileInstrumentsOpen ? 'rotate-180 text-[#1D4ED8]' : ''
+                              }`}
                           />
                         </button>
                         <AnimatePresence initial={false}>
@@ -545,11 +553,10 @@ export function VirtualLabNavbar() {
                       href={item.href}
                       onClick={() => setIsMobileOpen(false)}
                       aria-current={active ? 'page' : undefined}
-                      className={`flex min-h-[44px] items-center rounded-md px-3 py-2 text-sm transition-colors ${
-                        active
-                          ? 'bg-blue-50 font-semibold text-[#1D4ED8]'
-                          : 'font-medium text-slate-700 hover:bg-slate-100 hover:text-[#081938]'
-                      }`}
+                      className={`flex min-h-[44px] items-center rounded-md px-3 py-2 text-sm transition-colors ${active
+                        ? 'bg-blue-50 font-semibold text-[#1D4ED8]'
+                        : 'font-medium text-slate-700 hover:bg-slate-100 hover:text-[#081938]'
+                        }`}
                     >
                       {item.label}
                     </Link>
@@ -579,7 +586,7 @@ export function VirtualLabNavbar() {
                   className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-md border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-[#081938] hover:border-[#1D4ED8] hover:text-[#1D4ED8]"
                 >
                   <ArrowLeft className="h-4 w-4" />
-                  <span>Back to SRTRONIX</span>
+                  <span>SRTRONIX Website</span>
                 </Link>
               </div>
             </motion.aside>

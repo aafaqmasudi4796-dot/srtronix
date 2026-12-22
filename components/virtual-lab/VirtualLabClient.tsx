@@ -8,6 +8,7 @@ import {
   Activity,
   Waves,
   Radio,
+  ArrowLeft,
   ArrowDown,
   Info,
   BookOpen,
@@ -299,7 +300,15 @@ export function VirtualLabClient() {
         />
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center justify-end gap-3 mb-5">
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+            <Link
+              href="/"
+              className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:border-[#4A7EB8] hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>SRTRONIX Website</span>
+            </Link>
+
             <span className="inline-flex items-center gap-2 rounded-full border border-[#4A7EB8]/45 bg-[#4A7EB8]/15 px-3.5 py-1 text-[11px] font-mono uppercase tracking-wider text-sky-200">
               <span className="h-1.5 w-1.5 rounded-full bg-[#38BDF8]" />
               Interactive Simulation Environment
