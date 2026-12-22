@@ -71,8 +71,8 @@ export default function ContactPage() {
           { name: 'Contact Us', path: '/contact' },
         ]}
       />
-      {/* Contact Hero with Oscilloscope Background - Full Screen Height (Zero Blur) */}
-      <section className="relative min-h-screen min-h-[100dvh] flex items-center pt-24 sm:pt-28 pb-16 sm:pb-20 border-b border-white/10 overflow-hidden">
+      {/* Contact Hero with Oscilloscope Background - Starts cleanly below fixed navbar */}
+      <section className="relative mt-[48px] sm:mt-[64px] md:mt-[72px] min-h-[calc(100dvh-48px)] sm:min-h-[calc(100dvh-64px)] md:min-h-[calc(100dvh-72px)] flex items-center py-12 sm:py-16 border-b border-white/10 overflow-hidden">
         <div className="absolute inset-0 z-0 overflow-hidden select-none pointer-events-none" aria-hidden="true">
           <Image
             src="/assets/contact_owon_spectrum_oscilloscope_uhd.jpg"

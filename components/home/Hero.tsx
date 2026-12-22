@@ -1,432 +1,262 @@
 'use client';
 
-import React, { useState, useEffect, useCallback, useRef } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { motion, AnimatePresence, useInView } from 'framer-motion';
-import {
-  ChevronLeft,
-  ChevronRight,
-  ArrowRight,
-  Search,
-  Sparkles,
-  LayoutGrid,
-} from 'lucide-react';
+import { motion, AnimatePresence, useInView, useReducedMotion } from 'framer-motion';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { LUXURY_EASE } from '@/components/motion/MotionPrimitives';
 
-interface WorkbenchSlide {
+interface HeroSlide {
   id: string;
+  num: string;
   image: string;
-  categoryTag: string;
-  titleBefore: string;
-  highlight: string;
-  titleAfter: string;
-  description: string;
+  imageAlt: string;
   badge: string;
+  model: string;
+  subtitle: string;
+  tagline: string;
+  specs: string;
   href: string;
 }
 
-const workbenchSlides: WorkbenchSlide[] = [
+const HERO_SLIDES: HeroSlide[] = [
   {
-    id: 'facility-cleanroom',
-    image: '/assets/hero_slide_1_facility_uhd.jpg',
-    categoryTag: 'ADVANCED R&D & ASSEMBLY',
-    titleBefore: 'Precision That ',
-    highlight: 'Powers',
-    titleAfter: ' Innovation.',
-    description:
-      'High-precision test infrastructure and automated cleanroom environments built for dependable electronic verification and manufacturing quality.',
-    badge: 'R&D Assembly & Test Floor',
-    href: '/about',
+    id: 'bench-oscilloscope-sds1102',
+    num: '01',
+    image: '/assets/hero_showcase_oscilloscope.jpg',
+    imageAlt: 'SRTRONIX Bench Oscilloscope SDS1102 — 100 MHz Dual-Channel Digital Storage Oscilloscope',
+    badge: 'LAB STANDARD',
+    model: 'SDS1102',
+    subtitle: 'Dual-Channel Benchtop Digital Oscilloscope',
+    tagline: 'Precision Built. True to the Signal.',
+    specs: '100 MHz | 1 GS/s | 10K pts | 7" LCD',
+    href: '/products/bench-oscilloscope-sds1102',
   },
   {
-    id: 'rf-spectrum-analyzer',
-    image: '/assets/hero_slide_2_spectrum_analyzer_uhd.jpg',
-    categoryTag: 'RF SPECTRUM ANALYZERS',
-    titleBefore: 'Capture Every ',
-    highlight: 'Signal',
-    titleAfter: ' in Real Time.',
-    description:
-      'Real-time multi-band spectrum analysis, RF signal tracking, and wideband wireless testing for modern IoT and communications engineering.',
-    badge: 'RF Explorer Spectrum Analyzer',
-    href: '/products',
+    id: 'dc-power-supply-mps-200',
+    num: '02',
+    image: '/assets/hero_showcase_power_supply.jpg',
+    imageAlt: 'SRTRONIX DC Power Supply MPS-200 — 30V/6A/180W Linear Programmable Power Supply',
+    badge: 'NEW',
+    model: 'MPS-200',
+    subtitle: 'Programmable Linear DC Power Supply',
+    tagline: 'Clean Power. Exact to the Millivolt.',
+    specs: '0–30 V | 0–6 A | 180 W | 1 mV / 0.1 mA',
+    href: '/products/dc-power-supply-mps-200',
   },
   {
-    id: 'oscilloscope-lab',
-    image: '/assets/hero_slide_3_oscilloscope_lab_uhd.jpg',
-    categoryTag: 'DIGITAL OSCILLOSCOPES',
-    titleBefore: 'Engineered for ',
-    highlight: 'Accuracy',
-    titleAfter: ' & Reliability.',
-    description:
-      'Discover reliable benchtop and handheld digital oscilloscopes designed for accurate waveform analysis and traceable verification.',
-    badge: 'Precision Calibration Lab',
-    href: '/products?category=Oscilloscopes',
+    id: 'waveform-generator-ag4151',
+    num: '03',
+    image: '/assets/hero_showcase_waveform_gen.jpg',
+    imageAlt: 'SRTRONIX Waveform Generator AG4151 — 150 MHz 400 MS/s Arbitrary Waveform Generator',
+    badge: 'DDS',
+    model: 'AG4151',
+    subtitle: 'Arbitrary Waveform Generator',
+    tagline: 'Pure Synthesis. Built for Clarity.',
+    specs: '150 MHz | 400 MS/s | 14-bit | 1M pts',
+    href: '/products/waveform-generator-ag4151',
   },
   {
-    id: 'smart-workbench',
-    image: '/assets/hero_slide_4_smart_workbench_uhd.jpg',
-    categoryTag: 'SMART WORKBENCH • 5-IN-1',
-    titleBefore: 'A ',
-    highlight: 'Smarter',
-    titleAfter: ' Way to Engineer.',
-    description:
-      'Transform your workspace with unified equipment integration, precision engineering, and dependable ESD-safe workbench technology.',
-    badge: 'Smart Work Bench Station',
-    href: '/products/electronic-smart-work-station',
+    id: 'handheld-oscilloscope-hds272s',
+    num: '04',
+    image: '/assets/hero_showcase_handheld.jpg',
+    imageAlt: 'SRTRONIX Handheld Oscilloscope HDS272S — 70 MHz Dual-Channel Scope & 20,000-Count DMM',
+    badge: '3-IN-1',
+    model: 'HDS272S',
+    subtitle: 'Handheld Oscilloscope & Digital Multimeter',
+    tagline: 'Broad Range. Ready Anywhere.',
+    specs: '70 MHz | 250 MSa/s | 20,000 Counts | 6 hr',
+    href: '/products/handheld-oscilloscope-hds272s',
   },
 ];
 
-const QUICK_CATEGORIES = [
-  { label: 'All Instruments', href: '/products', featured: false },
-  { label: 'Oscilloscopes', href: '/products?category=Oscilloscopes', featured: false },
-  { label: 'Smart Workbench', href: '/products?category=Smart%20Workbench%20Systems', featured: true },
-  { label: 'Power Supplies', href: '/products?category=DC%20Power%20Supplies', featured: false },
-];
-
-const SLIDE_INTERVAL = 4500;
-
-const heroStaggerContainer = {
-  hidden: {},
-  visible: {
-    transition: {
-      staggerChildren: 0.05,
-      delayChildren: 0.01,
-    },
-  },
-  exit: {
-    opacity: 0,
-    transition: { duration: 0.14, ease: LUXURY_EASE },
-  },
-};
-
-const heroStaggerItem = {
-  hidden: { opacity: 0, y: 10 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: { duration: 0.34, ease: LUXURY_EASE },
-  },
-};
+const SLIDE_INTERVAL_MS = 6000;
 
 export function Hero() {
-  const router = useRouter();
   const heroRef = useRef<HTMLElement>(null);
-  const isHeroInView = useInView(heroRef, { amount: 0.1 });
-  const [isBannerHovered, setIsBannerHovered] = useState(false);
-  const [activeSlide, setActiveSlide] = useState(0);
-  const [searchTerm, setSearchTerm] = useState('');
+  const isInView = useInView(heroRef, { amount: 0.15 });
+  const prefersReduced = useReducedMotion();
+  const [activeIndex, setActiveIndex] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
 
-  const currentSlide = workbenchSlides[activeSlide];
+  const currentSlide = HERO_SLIDES[activeIndex];
 
-  const prevSlide = useCallback(() => {
-    setActiveSlide((prev) => (prev === 0 ? workbenchSlides.length - 1 : prev - 1));
+  const goPrev = useCallback(() => {
+    setActiveIndex((prev) => (prev === 0 ? HERO_SLIDES.length - 1 : prev - 1));
   }, []);
 
-  const nextSlide = useCallback(() => {
-    setActiveSlide((prev) => (prev === workbenchSlides.length - 1 ? 0 : prev + 1));
+  const goNext = useCallback(() => {
+    setActiveIndex((prev) => (prev === HERO_SLIDES.length - 1 ? 0 : prev + 1));
   }, []);
 
   useEffect(() => {
-    if (!isHeroInView || isBannerHovered) return;
-    const timeout = window.setTimeout(() => {
-      setActiveSlide((prev) => (prev === workbenchSlides.length - 1 ? 0 : prev + 1));
-    }, SLIDE_INTERVAL);
-    return () => window.clearTimeout(timeout);
-  }, [activeSlide, isHeroInView, isBannerHovered]);
+    if (!isInView || isPaused || prefersReduced) return;
+    const id = window.setTimeout(() => {
+      setActiveIndex((prev) => (prev === HERO_SLIDES.length - 1 ? 0 : prev + 1));
+    }, SLIDE_INTERVAL_MS);
+    return () => window.clearTimeout(id);
+  }, [activeIndex, isInView, isPaused, prefersReduced]);
 
-  const handleHeroSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = searchTerm.trim();
-    router.push(q ? `/products?search=${encodeURIComponent(q)}` : '/products');
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (e.key === 'ArrowLeft') goPrev();
+    if (e.key === 'ArrowRight') goNext();
   };
 
   return (
     <section
       ref={heroRef}
       id="home"
-      className="relative w-full bg-black pt-20 sm:pt-24 pb-8 sm:pb-12"
+      tabIndex={-1}
+      onKeyDown={handleKeyDown}
+      onMouseEnter={() => setIsPaused(true)}
+      onMouseLeave={() => setIsPaused(false)}
+      aria-label="Featured SRTRONIX Instruments Showcase"
+      className="relative w-full overflow-hidden bg-[#04070D] pt-[48px] sm:pt-[64px] md:pt-[72px] select-none focus:outline-none"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 space-y-5">
-        {/* NUVIO TOP UTILITY FILTER & SEARCH BAR */}
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.45, ease: LUXURY_EASE }}
-          className="flex flex-col lg:flex-row items-stretch lg:items-center gap-3 rounded-2xl border border-white/10 bg-[#0E0E12] p-2.5 shadow-sm"
+      <div className="relative w-full min-h-[500px] sm:min-h-[580px] lg:h-[calc(100svh-72px)] lg:min-h-[600px] lg:max-h-[820px]">
+        {/* Full-bleed Atmospheric Product Background */}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={currentSlide.id + '-bg'}
+            initial={prefersReduced ? { opacity: 1 } : { opacity: 0.2, scale: 1.02 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={prefersReduced ? { opacity: 0 } : { opacity: 0 }}
+            transition={{ duration: 0.65, ease: LUXURY_EASE }}
+            className="absolute inset-0"
+          >
+            <Image
+              src={currentSlide.image}
+              alt={currentSlide.imageAlt}
+              fill
+              priority
+              quality={100}
+              unoptimized
+              sizes="100vw"
+              className="object-cover object-[28%_center] sm:object-[center_center]"
+            />
+          </motion.div>
+        </AnimatePresence>
+
+        {/* Subtle legibility gradient strictly on mobile/tablet and far right/bottom edges */}
+        <div
+          className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-black/20 lg:bg-gradient-to-r lg:from-transparent lg:via-black/10 lg:to-black/55"
+          aria-hidden="true"
+        />
+        <div
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-black/75 via-black/20 to-transparent"
+          aria-hidden="true"
+        />
+
+        {/* Clickable Showcase Layer (links straight to featured product detail page) */}
+        <Link
+          href={currentSlide.href}
+          aria-label={`View details for ${currentSlide.model} — ${currentSlide.subtitle}`}
+          className="relative z-10 flex h-full min-h-[500px] sm:min-h-[580px] lg:min-h-0 w-full items-end lg:items-center justify-center lg:justify-end px-6 sm:px-10 lg:px-16 xl:px-24 pb-20 lg:pb-6"
         >
-          <Link
-            href="/products"
-            className="inline-flex items-center justify-between gap-2 rounded-xl border border-white/10 bg-[#16161C] px-4 py-2.5 text-xs sm:text-sm font-semibold text-white hover:border-[#FF6B00] hover:text-[#FF8A33] transition-colors shrink-0"
-          >
-            <span className="flex items-center gap-2">
-              <LayoutGrid className="w-4 h-4 text-[#FF6B00]" />
-              <span>All Categories</span>
-            </span>
-            <ChevronRight className="w-3.5 h-3.5 text-neutral-400" />
-          </Link>
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentSlide.id + '-copy'}
+              initial={prefersReduced ? { opacity: 1 } : { opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={prefersReduced ? { opacity: 0 } : { opacity: 0, y: -12 }}
+              transition={{ duration: 0.45, ease: LUXURY_EASE }}
+              className="w-full max-w-xl lg:max-w-[540px] xl:max-w-[600px] text-center flex flex-col items-center justify-center lg:pt-12"
+            >
+              {/* Badge + Model Title */}
+              <div className="flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 drop-shadow-[0_3px_18px_rgba(0,0,0,0.85)]">
+                <span className="text-lg sm:text-xl lg:text-2xl font-extrabold uppercase tracking-[0.06em] text-[#4A7EB8]">
+                  {currentSlide.badge}
+                </span>
+                <h1 className="text-4xl sm:text-5xl lg:text-6xl xl:text-[64px] font-extrabold tracking-tight text-[#4A7EB8] leading-none">
+                  {currentSlide.model}
+                </h1>
+              </div>
 
-          <form onSubmit={handleHeroSearch} className="relative flex-1">
-            <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            <input
-              type="search"
-              value={searchTerm}
-              onChange={(e) => setSearchTerm(e.target.value)}
-              placeholder="Search oscilloscopes, DC power supplies, Smart Work Bench, LCR meters..."
-              aria-label="Search SRTRONIX instruments"
-              className="w-full rounded-xl border border-white/10 bg-[#16161C] pl-10 pr-4 py-2.5 text-xs sm:text-sm text-white placeholder-neutral-500 focus:outline-none focus:border-[#FF6B00] focus:bg-[#0A0A0D] transition-colors"
-            />
-          </form>
-
-          <div className="flex items-center gap-2 overflow-x-auto pb-0.5 lg:pb-0">
-            {QUICK_CATEGORIES.map((item) => (
-              <Link
-                key={item.label}
-                href={item.href}
-                className={`shrink-0 rounded-xl px-3.5 py-2.5 text-xs font-semibold transition-all ${item.featured
-                  ? 'bg-[#FF6B00] text-white shadow-sm shadow-[#FF6B00]/25 hover:bg-[#E55D00]'
-                  : 'border border-white/10 bg-[#16161C] text-neutral-300 hover:border-[#FF6B00] hover:text-white'
-                  }`}
-              >
-                {item.label}
-              </Link>
-            ))}
-          </div>
-        </motion.div>
-
-        {/* NUVIO DUAL BENTO HERO GRID */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
-          {/* LEFT FEATURED FLAGSHIP CARD (Warm Crimson-Ember Showcase like Nuvio Left Card) */}
-          <Link
-            href="/products/electronic-smart-work-station"
-            className="group lg:col-span-4 relative flex flex-col justify-between rounded-3xl overflow-hidden bg-gradient-to-b from-[#9A1B0C] via-[#5F1108] to-[#230603] p-6 sm:p-7 text-white shadow-xl shadow-black/15 min-h-[360px] lg:h-[490px]"
-          >
-            <div
-              className="pointer-events-none absolute -bottom-16 -right-16 w-60 h-60 rounded-full"
-              style={{
-                background: 'radial-gradient(circle, rgba(255, 107, 0, 0.24) 0%, transparent 70%)',
-              }}
-            />
-
-            <div className="relative z-10 space-y-2.5 text-center sm:text-left">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 border border-white/20 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-amber-200 backdrop-blur-xs">
-                <Sparkles className="w-3 h-3 text-[#FF8A33]" />
-                FLAGSHIP SYSTEM
-              </span>
-              <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
-                Smart Work Bench
-              </h2>
-              <p className="text-xs sm:text-sm text-orange-100/90 leading-relaxed">
-                5-in-1 Modular M.S. Laboratory Station — 1500 mm Heavy-Duty Console
+              {/* Product Subtitle */}
+              <p className="mt-3 sm:mt-4 text-xl sm:text-2xl lg:text-[28px] xl:text-[32px] font-medium tracking-tight text-white/95 leading-[1.2] drop-shadow-[0_2px_14px_rgba(0,0,0,0.9)]">
+                {currentSlide.subtitle}
               </p>
-            </div>
 
-            <div className="relative my-4 flex-1 min-h-[175px] w-full flex items-center justify-center overflow-hidden rounded-2xl">
-              <motion.div
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                transition={{ duration: 0.55, delay: 0.1, ease: LUXURY_EASE }}
-                className="relative w-full h-full"
+              {/* Brand Blue Tagline */}
+              <p className="mt-3 sm:mt-5 text-base sm:text-lg lg:text-[22px] xl:text-2xl font-bold tracking-tight text-[#4A7EB8] drop-shadow-[0_2px_12px_rgba(0,0,0,0.9)]">
+                {currentSlide.tagline}
+              </p>
+
+              {/* Pipe-Separated Key Specifications */}
+              <p className="mt-2.5 sm:mt-3.5 text-sm sm:text-base lg:text-[20px] xl:text-[22px] font-normal tracking-wide text-white/95 tabular-nums drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]">
+                {currentSlide.specs}
+              </p>
+            </motion.div>
+          </AnimatePresence>
+        </Link>
+
+        {/* Bottom-Left Slide Index & Progress Line */}
+        <div
+          className="absolute bottom-5 left-5 sm:bottom-6 sm:left-8 lg:left-10 z-20 flex items-center gap-2.5 sm:gap-3"
+          role="tablist"
+          aria-label="Hero showcase slides"
+        >
+          {HERO_SLIDES.map((slide, idx) => {
+            const isActive = idx === activeIndex;
+            return (
+              <button
+                key={slide.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                aria-label={`Slide ${slide.num}: ${slide.model}`}
+                onClick={() => setActiveIndex(idx)}
+                className="group flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A7EB8] rounded-sm"
               >
-                <Image
-                  src="/assets/hero-smart-workbench-station.jpg"
-                  alt="SRTRONIX Smart Work Bench Station Flagship 5-in-1 Console"
-                  fill
-                  priority
-                  quality={100}
-                  unoptimized={true}
-                  sizes="(max-width: 1024px) 100vw, 33vw"
-                  className="object-contain p-1 rounded-2xl transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-105 drop-shadow-[0_18px_30px_rgba(0,0,0,0.65)]"
-                />
-              </motion.div>
-            </div>
-
-            <div className="relative z-10 flex items-center justify-between pt-3 border-t border-white/15 text-xs font-semibold">
-              <span className="text-orange-100">Engineered in Bengaluru</span>
-              <span className="inline-flex items-center gap-1 text-white group-hover:text-[#FF8A33] transition-colors">
-                View Station
-                <ArrowRight className="w-3.5 h-3.5 transition-transform group-hover:translate-x-0.5" />
-              </span>
-            </div>
-          </Link>
-
-          {/* RIGHT WIDE TECH SHOWCASE BANNER (Nuvio Deep Midnight-Navy Banner) */}
-          <div
-            onMouseEnter={() => setIsBannerHovered(true)}
-            onMouseLeave={() => setIsBannerHovered(false)}
-            className="lg:col-span-8 relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#020817] via-[#061838] to-[#0B2A59] text-white shadow-xl shadow-black/15 p-6 sm:p-8 lg:p-10 flex flex-col justify-between min-h-[600px] sm:min-h-[640px] md:min-h-[430px] lg:h-[490px]"
-          >
-            {/* Ambient Spotlight Glow (radial-gradient avoids expensive runtime blur compositing) */}
-            <div
-              className="pointer-events-none absolute -top-24 right-1/4 w-96 h-96 rounded-full"
-              style={{
-                background: 'radial-gradient(circle, rgba(37, 99, 235, 0.24) 0%, transparent 70%)',
-              }}
-            />
-            <div
-              className="pointer-events-none absolute -bottom-24 -right-12 w-80 h-80 rounded-full"
-              style={{
-                background: 'radial-gradient(circle, rgba(255, 107, 0, 0.16) 0%, transparent 70%)',
-              }}
-            />
-
-            <div className="relative z-10 grid grid-cols-1 md:grid-cols-12 gap-6 sm:gap-8 items-center flex-1">
-              {/* Left Text Column with Smooth Staggered Entrance */}
-              <div className="md:col-span-6 flex flex-col justify-center min-h-[260px] sm:min-h-[270px] md:min-h-[300px]">
-                <AnimatePresence mode="wait">
-                  <motion.div
-                    key={currentSlide.id + '-text'}
-                    variants={heroStaggerContainer}
-                    initial="hidden"
-                    animate="visible"
-                    exit="exit"
-                    className="space-y-4"
-                  >
+                <span
+                  className={`font-mono text-xs sm:text-sm font-bold tracking-wider transition-colors ${
+                    isActive
+                      ? 'text-white'
+                      : 'text-white/45 group-hover:text-white/80'
+                  }`}
+                >
+                  {slide.num}
+                </span>
+                {isActive && (
+                  <span className="relative h-[2px] w-10 sm:w-14 overflow-hidden bg-white/30 rounded-full">
                     <motion.span
-                      variants={heroStaggerItem}
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#0F2A56] border border-[#3B82F6]/40 px-3.5 py-1 text-[11px] font-semibold tracking-wider uppercase text-sky-200"
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B00]" />
-                      {currentSlide.categoryTag}
-                    </motion.span>
+                      key={`${slide.id}-progress-${isPaused}`}
+                      initial={{ scaleX: 0 }}
+                      animate={{ scaleX: 1 }}
+                      transition={
+                        isPaused || prefersReduced
+                          ? { duration: 0.2 }
+                          : { duration: SLIDE_INTERVAL_MS / 1000, ease: 'linear' }
+                      }
+                      style={{ transformOrigin: 'left center' }}
+                      className="block h-full w-full bg-white"
+                    />
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
 
-                    <motion.h1
-                      variants={heroStaggerItem}
-                      className="text-2xl xs:text-3xl sm:text-3xl xl:text-[40px] font-extrabold tracking-tight leading-[1.14] text-white"
-                    >
-                      {currentSlide.titleBefore}
-                      <span className="text-[#FF8A33]">{currentSlide.highlight}</span>
-                      {currentSlide.titleAfter}
-                    </motion.h1>
-
-                    <motion.p
-                      variants={heroStaggerItem}
-                      className="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-md min-h-[3.25rem]"
-                    >
-                      {currentSlide.description}
-                    </motion.p>
-
-                    <motion.div
-                      variants={heroStaggerItem}
-                      className="pt-2 flex flex-wrap items-center gap-3"
-                    >
-                      {/* Signature Nuvio White Pill CTA with Orange Circular Arrow */}
-                      <motion.div
-                        whileHover={{ y: -1.5, scale: 1.02 }}
-                        whileTap={{ scale: 0.97 }}
-                        transition={{ type: 'spring', stiffness: 420, damping: 28 }}
-                      >
-                        <Link
-                          href={currentSlide.href}
-                          className="group inline-flex items-center gap-3 rounded-full bg-white pl-5 pr-1.5 py-1.5 text-xs sm:text-sm font-bold text-[#111827] shadow-lg transition-colors hover:bg-[#FAF8F5]"
-                        >
-                          <span>Explore Now</span>
-                          <span className="flex h-8 w-8 items-center justify-center rounded-full bg-[#FF6B00] text-white transition-transform duration-200 group-hover:translate-x-0.5">
-                            <ArrowRight className="w-4 h-4" />
-                          </span>
-                        </Link>
-                      </motion.div>
-
-                      <motion.div
-                        whileHover={{ y: -1.5 }}
-                        whileTap={{ scale: 0.97 }}
-                        transition={{ duration: 0.18 }}
-                      >
-                        <Link
-                          href="/contact"
-                          className="inline-flex items-center gap-2 rounded-full border border-white/25 bg-white/10 px-5 py-2.5 text-xs sm:text-sm font-semibold text-white backdrop-blur-xs hover:bg-white/20 transition-colors"
-                        >
-                          Talk to Our Team
-                        </Link>
-                      </motion.div>
-                    </motion.div>
-                  </motion.div>
-                </AnimatePresence>
-              </div>
-
-              {/* Right Crisp Showcase Visual with Fade & Scale Transition */}
-              <div className="md:col-span-6 relative">
-                <div className="relative aspect-[4/3] w-full rounded-2xl overflow-hidden border border-white/15 bg-slate-950/60 shadow-2xl">
-                  <AnimatePresence mode="wait">
-                    <motion.div
-                      key={currentSlide.id + '-img'}
-                      initial={{ opacity: 0, scale: 1.04 }}
-                      animate={{ opacity: 1, scale: 1 }}
-                      exit={{ opacity: 0, scale: 0.985 }}
-                      transition={{ duration: 0.45, ease: LUXURY_EASE }}
-                      className="absolute inset-0"
-                    >
-                      <Image
-                        src={currentSlide.image}
-                        alt={`${currentSlide.badge} - ${currentSlide.categoryTag} by SRTRONIX Instruments`}
-                        fill
-                        priority
-                        quality={100}
-                        unoptimized={true}
-                        sizes="(max-width: 768px) 100vw, 480px"
-                        className="object-cover object-center"
-                      />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-transparent pointer-events-none" />
-                    </motion.div>
-                  </AnimatePresence>
-
-                  {/* Bottom Pill Tag on Image */}
-                  <div className="absolute bottom-3 left-3 right-3 z-10 flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-2 rounded-full bg-slate-950/85 border border-white/15 px-3 py-1 text-[11px] font-medium text-white backdrop-blur-md">
-                      <span className="w-2 h-2 rounded-full bg-[#FF6B00]" />
-                      {currentSlide.badge}
-                    </span>
-
-                    <div className="flex items-center gap-1.5">
-                      <motion.button
-                        type="button"
-                        onClick={prevSlide}
-                        whileTap={{ scale: 0.9 }}
-                        aria-label="Previous slide"
-                        className="flex h-7 w-7 items-center justify-center rounded-full bg-black/70 border border-white/20 text-white hover:bg-[#FF6B00] hover:border-[#FF6B00] transition-colors cursor-pointer"
-                      >
-                        <ChevronLeft className="w-4 h-4" />
-                      </motion.button>
-                      <motion.button
-                        type="button"
-                        onClick={nextSlide}
-                        whileTap={{ scale: 0.9 }}
-                        aria-label="Next slide"
-                        className="flex h-7 w-7 items-center justify-center rounded-full bg-black/70 border border-white/20 text-white hover:bg-[#FF6B00] hover:border-[#FF6B00] transition-colors cursor-pointer"
-                      >
-                        <ChevronRight className="w-4 h-4" />
-                      </motion.button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            {/* Bottom Carousel Dots & Trust Footnote */}
-            <div className="relative z-10 mt-6 pt-4 border-t border-white/10 flex flex-wrap items-center justify-between gap-4">
-              <div className="flex items-center gap-4 text-[11px] text-slate-300 font-medium">
-                <span>• Factory Calibrated</span>
-                <span className="hidden xs:inline">• Mild Steel Construction</span>
-                <span className="hidden sm:inline">• Direct Factory Support</span>
-              </div>
-
-              <div className="flex items-center gap-2">
-                {workbenchSlides.map((s, idx) => (
-                  <button
-                    key={s.id}
-                    type="button"
-                    onClick={() => setActiveSlide(idx)}
-                    aria-label={`Slide ${idx + 1}: ${s.badge}`}
-                    className={`h-2 rounded-full transition-all duration-300 cursor-pointer ${activeSlide === idx
-                      ? 'w-6 bg-white'
-                      : 'w-2 bg-white/35 hover:bg-white/60'
-                      }`}
-                  />
-                ))}
-              </div>
-            </div>
-          </div>
+        {/* Bottom-Right Minimal Square Arrow Controls */}
+        <div className="absolute bottom-5 right-5 sm:bottom-6 sm:right-8 lg:right-10 z-20 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={goPrev}
+            aria-label="Previous featured instrument"
+            className="flex h-8 w-8 items-center justify-center rounded-sm border border-white/35 bg-black/45 text-white backdrop-blur-xs transition-colors hover:border-[#4A7EB8] hover:bg-black/70 hover:text-[#4A7EB8] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A7EB8]"
+          >
+            <ChevronLeft className="h-4 w-4" />
+          </button>
+          <button
+            type="button"
+            onClick={goNext}
+            aria-label="Next featured instrument"
+            className="flex h-8 w-8 items-center justify-center rounded-sm border border-white/35 bg-black/45 text-white backdrop-blur-xs transition-colors hover:border-[#4A7EB8] hover:bg-black/70 hover:text-[#4A7EB8] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A7EB8]"
+          >
+            <ChevronRight className="h-4 w-4" />
+          </button>
         </div>
       </div>
     </section>
