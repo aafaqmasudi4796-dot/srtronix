@@ -71,7 +71,7 @@ const HERO_SLIDES: HeroSlide[] = [
   },
 ];
 
-const SLIDE_INTERVAL_MS = 6000;
+const SLIDE_INTERVAL_MS = 3000;
 
 export function Hero() {
   const heroRef = useRef<HTMLElement>(null);
@@ -210,11 +210,10 @@ export function Hero() {
                 className="group flex items-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4A7EB8] rounded-sm"
               >
                 <span
-                  className={`font-mono text-xs sm:text-sm font-bold tracking-wider transition-colors ${
-                    isActive
-                      ? 'text-white'
-                      : 'text-white/45 group-hover:text-white/80'
-                  }`}
+                  className={`font-mono text-xs sm:text-sm font-bold tracking-wider transition-colors ${isActive
+                    ? 'text-white'
+                    : 'text-white/45 group-hover:text-white/80'
+                    }`}
                 >
                   {slide.num}
                 </span>
