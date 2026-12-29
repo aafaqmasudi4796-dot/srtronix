@@ -14,7 +14,7 @@ export interface LabInstrumentNavItem {
 }
 
 export interface LabNavLink {
-  id: 'dashboard' | 'instruments' | 'experiments' | 'learning';
+  id: 'dashboard' | 'instruments' | 'circuits' | 'digital' | 'experiments' | 'academy' | 'quizzes';
   label: string;
   href: string;
   hasDropdown?: boolean;
@@ -58,8 +58,11 @@ export interface LabGuide {
 export const LAB_NAV_LINKS: LabNavLink[] = [
   { id: 'dashboard', label: 'Dashboard', href: '/virtual-lab' },
   { id: 'instruments', label: 'Instruments', href: '/virtual-lab?instrument=oscilloscope', hasDropdown: true },
+  { id: 'circuits', label: 'Circuits', href: '/virtual-lab/circuits' },
+  { id: 'digital', label: 'Digital', href: '/virtual-lab/digital' },
   { id: 'experiments', label: 'Experiments', href: '/virtual-lab/experiments' },
-  { id: 'learning', label: 'Learning', href: '/virtual-lab/learning' },
+  { id: 'academy', label: 'Academy', href: '/virtual-lab/academy' },
+  { id: 'quizzes', label: 'Quizzes', href: '/virtual-lab/quizzes' },
 ];
 
 export const LAB_INSTRUMENTS: LabInstrumentNavItem[] = [
@@ -96,18 +99,22 @@ export const LAB_INSTRUMENTS: LabInstrumentNavItem[] = [
   {
     id: 'multimeter',
     name: 'Digital Multimeter',
-    code: 'DMM',
-    description: 'Voltage, current, and resistance measurement simulator.',
+    code: 'SRT-DMM',
+    description: 'DC/AC True-RMS voltage, DC current, resistance, continuity & diode check.',
     icon: 'gauge',
-    implemented: false,
+    implemented: true,
+    instrumentTab: 'multimeter',
+    href: '/virtual-lab?instrument=multimeter',
   },
   {
     id: 'power-supply',
     name: 'DC Power Supply',
-    code: 'PSU',
-    description: 'Programmable bench DC output with CC/CV limiting.',
+    code: 'SRT-PSU',
+    description: 'Programmable 0–30 V / 0–5 A bench DC output with live CV/CC limiting.',
     icon: 'zap',
-    implemented: false,
+    implemented: true,
+    instrumentTab: 'power-supply',
+    href: '/virtual-lab?instrument=power-supply',
   },
 ];
 

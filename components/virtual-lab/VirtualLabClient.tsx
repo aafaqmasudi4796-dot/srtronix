@@ -8,6 +8,8 @@ import {
   Activity,
   Waves,
   Radio,
+  Gauge,
+  Zap,
   ArrowLeft,
   ArrowDown,
   Info,
@@ -19,6 +21,7 @@ import {
   DEFAULT_GENERATOR_SETTINGS,
   DEFAULT_OSCILLOSCOPE_SETTINGS,
   DEFAULT_SPECTRUM_SETTINGS,
+  calculateAcRms,
   calculateAutoSet,
   clamp,
   formatFrequency,
@@ -29,10 +32,17 @@ import {
   type SpectrumSettings,
   type WaveformType,
 } from '@/lib/virtual-lab/signalEngine';
+import {
+  DEFAULT_PSU_SETTINGS,
+  calculatePowerSupplyOutput,
+  type PowerSupplySettings,
+} from '@/lib/virtual-lab/powerSupplyEngine';
 import { saveLabSnapshot } from '@/lib/virtual-lab/workspaceStorage';
 import { VirtualOscilloscope } from './VirtualOscilloscope';
 import { SignalGenerator } from './SignalGenerator';
 import { SpectrumAnalyser } from './SpectrumAnalyser';
+import { DigitalMultimeter } from './instruments/multimeter/DigitalMultimeter';
+import { DcPowerSupply } from './instruments/power-supply/DcPowerSupply';
 import { RelatedProducts } from './RelatedProducts';
 import { InteractiveLearning } from './InteractiveLearning';
 import {
@@ -50,21 +60,33 @@ const INSTRUMENT_TABS: {
 }[] = [
   {
     id: 'oscilloscope',
-    label: 'Virtual Oscilloscope',
-    subtitle: 'Time-domain waveforms',
+    label: 'Oscilloscope',
+    subtitle: 'Dual-CH waveforms & cursors',
     icon: Activity,
   },
   {
     id: 'generator',
     label: 'Signal Generator',
-    subtitle: 'DDS function source',
+    subtitle: 'DDS wave & phase source',
     icon: Waves,
   },
   {
     id: 'spectrum',
     label: 'Spectrum Analyser',
-    subtitle: 'Frequency & harmonics',
+    subtitle: 'Radix-2 FFT & harmonics',
     icon: Radio,
+  },
+  {
+    id: 'multimeter',
+    label: 'Multimeter',
+    subtitle: 'True-RMS V, A, Ω & diode',
+    icon: Gauge,
+  },
+  {
+    id: 'power-supply',
+    label: 'DC Power Supply',
+    subtitle: '0–30 V CV/CC bench output',
+    icon: Zap,
   },
 ];
 
@@ -78,7 +100,12 @@ function parseLaunchQuery(searchParams: ReturnType<typeof useSearchParams>) {
   const offsetParam = searchParams.get('offset');
 
   const validTab: InstrumentTab =
-    instParam === 'generator' || instParam === 'spectrum' ? instParam : 'oscilloscope';
+    instParam === 'generator' ||
+    instParam === 'spectrum' ||
+    instParam === 'multimeter' ||
+    instParam === 'power-supply'
+      ? instParam
+      : 'oscilloscope';
   const validWave: WaveformType | undefined =
     waveParam && VALID_WAVEFORMS.includes(waveParam) ? waveParam : undefined;
   const freq = freqParam ? clamp(Number(freqParam) || 1000, 50, 25000) : undefined;
@@ -105,8 +132,7 @@ function parseLaunchQuery(searchParams: ReturnType<typeof useSearchParams>) {
       running: true,
     };
   } else if (instParam === 'generator' && (validWave || freq || amp !== undefined || offset !== undefined)) {
-    const nextGenWave: GeneratorWaveformType =
-      validWave === 'square' || validWave === 'triangle' ? validWave : 'sine';
+    const nextGenWave: GeneratorWaveformType = validWave ?? 'sine';
     gen = {
       ...DEFAULT_GENERATOR_SETTINGS,
       waveform: nextGenWave,
@@ -116,8 +142,7 @@ function parseLaunchQuery(searchParams: ReturnType<typeof useSearchParams>) {
       active: true,
     };
   } else if (instParam === 'spectrum' && (validWave || freq || amp !== undefined)) {
-    const nextGenWave: GeneratorWaveformType =
-      validWave === 'square' || validWave === 'triangle' ? validWave : 'sine';
+    const nextGenWave: GeneratorWaveformType = validWave ?? 'sine';
     const nextFreq = freq ?? DEFAULT_GENERATOR_SETTINGS.frequencyHz;
     gen = {
       ...gen,
@@ -153,6 +178,13 @@ export function VirtualLabClient() {
   const [spectrumSettings, setSpectrumSettings] = useState<SpectrumSettings>(
     () => parseLaunchQuery(searchParams).spectrum
   );
+  const [psuSettings, setPsuSettings] = useState<PowerSupplySettings>({
+    ...DEFAULT_PSU_SETTINGS,
+  });
+  const [dmmPreset, setDmmPreset] = useState<{ targetId: string; mode: 'DCV' | 'ACV' | 'DCI' }>({
+    targetId: 'psu-live',
+    mode: 'DCV',
+  });
   const [savedFeedback, setSavedFeedback] = useState(false);
   const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -209,6 +241,8 @@ export function VirtualLabClient() {
         amplitudeVp: genSettings.amplitudeVpp / 2,
         offsetV: genSettings.offsetV,
       });
+    } else if (activeTab === 'multimeter' || activeTab === 'power-supply') {
+      return;
     } else {
       saveLabSnapshot({
         label: `Spectrum · ${formatFrequency(spectrumSettings.centerFreqHz)} CF`,
@@ -248,6 +282,7 @@ export function VirtualLabClient() {
       amplitudeVp: vp,
       offsetV: offset,
       dutyCycle: genSettings.dutyCycle,
+      ch2PhaseDeg: genSettings.phaseDeg,
       coupling: 'DC',
       triggerLevelV: Number(offset.toFixed(1)),
       timePerDivSec: auto.timePerDivSec,
@@ -256,6 +291,35 @@ export function VirtualLabClient() {
     }));
     setActiveTab('oscilloscope');
   };
+
+  const handleSendGenToDmm = () => {
+    setDmmPreset({ targetId: 'sig-gen-live', mode: 'ACV' });
+    setActiveTab('multimeter');
+  };
+
+  const handleProbePsuWithDmm = () => {
+    setDmmPreset({ targetId: 'psu-live', mode: 'DCV' });
+    setActiveTab('multimeter');
+  };
+
+  const handleInspectPsuRipple = (vOutV: number, rippleMvpp: number) => {
+    const rippleVp = Math.max(0.05, rippleMvpp / 2000);
+    setScopeSettings((prev) => ({
+      ...prev,
+      waveform: 'sine',
+      frequencyHz: 100, // Classic 100 Hz full-wave rectifier ripple!
+      amplitudeVp: rippleVp,
+      offsetV: vOutV,
+      coupling: 'AC',
+      voltsPerDiv: 0.2,
+      timePerDivSec: 0.005,
+      triggerLevelV: 0,
+      running: true,
+    }));
+    setActiveTab('oscilloscope');
+  };
+
+  const psuReading = calculatePowerSupplyOutput(psuSettings);
 
   const handleSendGenToSpectrum = () => {
     setSpectrumSettings((prev) => ({
@@ -351,8 +415,8 @@ export function VirtualLabClient() {
 
             {/* Quick Instrument Switch Cards */}
             <StaggerGroup
-              staggerDelay={0.07}
-              className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 gap-3"
+              staggerDelay={0.05}
+              className="lg:col-span-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 gap-2"
             >
               {INSTRUMENT_TABS.map((item) => {
                 const Icon = item.icon;
@@ -362,14 +426,14 @@ export function VirtualLabClient() {
                     <button
                       type="button"
                       onClick={() => scrollToBench(item.id)}
-                      className={`group flex w-full items-center gap-3.5 rounded-2xl border p-4 text-left transition-all cursor-pointer ${
+                      className={`group flex w-full items-center gap-3 rounded-xl border px-3.5 py-2.5 text-left transition-all cursor-pointer ${
                         isSelected
                           ? 'border-[#38BDF8]/70 bg-[#0D2144]/90 shadow-lg shadow-sky-900/20'
                           : 'border-white/10 bg-white/5 hover:border-[#4A7EB8]/60 hover:bg-white/10'
                       }`}
                     >
-                      <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#4A7EB8]/25 border border-[#4A7EB8]/45 text-sky-200 transition-transform group-hover:scale-105">
-                        <Icon className="h-5 w-5" />
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#4A7EB8]/25 border border-[#4A7EB8]/45 text-sky-200 transition-transform group-hover:scale-105">
+                        <Icon className="h-4 w-4" />
                       </div>
                       <div className="min-w-0">
                         <div className="text-sm font-bold text-white">
@@ -449,7 +513,8 @@ export function VirtualLabClient() {
               <button
                 type="button"
                 onClick={handleSaveSnapshot}
-                className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#081938] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8] cursor-pointer"
+                disabled={activeTab === 'multimeter' || activeTab === 'power-supply'}
+                className="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-[#081938] transition-colors hover:border-[#1D4ED8] hover:text-[#1D4ED8] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
               >
                 {savedFeedback ? (
                   <>
@@ -499,6 +564,7 @@ export function VirtualLabClient() {
                   onChange={setGenSettings}
                   onSendToOscilloscope={handleSendGenToScope}
                   onSendToSpectrum={handleSendGenToSpectrum}
+                  onSendToMultimeter={handleSendGenToDmm}
                 />
               )}
               {activeTab === 'spectrum' && (
@@ -529,6 +595,38 @@ export function VirtualLabClient() {
                       ? scopeSettings.dutyCycle
                       : genSettings.dutyCycle
                   }
+                />
+              )}
+              {activeTab === 'multimeter' && (
+                <DigitalMultimeter
+                  key={`${dmmPreset.targetId}-${dmmPreset.mode}`}
+                  initialTargetId={dmmPreset.targetId}
+                  initialMode={dmmPreset.mode}
+                  liveGen={{
+                    active: genSettings.active,
+                    dcOffsetV: genSettings.offsetV,
+                    acRmsV: calculateAcRms(
+                      genSettings.waveform,
+                      genSettings.amplitudeVpp / 2,
+                      genSettings.dutyCycle
+                    ),
+                  }}
+                  livePsu={{
+                    outputOn: psuSettings.outputOn,
+                    vOutV: psuReading.vOutV,
+                    iOutA: psuReading.iOutA,
+                    rippleMvpp: psuReading.rippleMvpp,
+                    loadOhm: psuReading.effectiveLoadOhm,
+                    mode: psuReading.mode,
+                  }}
+                />
+              )}
+              {activeTab === 'power-supply' && (
+                <DcPowerSupply
+                  settings={psuSettings}
+                  onChange={setPsuSettings}
+                  onProbeWithDmm={handleProbePsuWithDmm}
+                  onInspectRippleOnScope={handleInspectPsuRipple}
                 />
               )}
 

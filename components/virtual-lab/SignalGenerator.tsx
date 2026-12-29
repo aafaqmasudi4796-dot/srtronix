@@ -30,6 +30,7 @@ interface SignalGeneratorProps {
   onChange: React.Dispatch<React.SetStateAction<SignalGeneratorSettings>>;
   onSendToOscilloscope: () => void;
   onSendToSpectrum: () => void;
+  onSendToMultimeter?: () => void;
 }
 
 /**
@@ -121,6 +122,7 @@ function drawGeneratorCanvas(
   const samples = Math.max(420, Math.round(plotW * 2.2));
   const vp = settings.amplitudeVpp / 2;
   const omega = 2 * Math.PI * settings.frequencyHz;
+  const phaseRad = (settings.phaseDeg * Math.PI) / 180;
 
   const trace = () => {
     ctx.beginPath();
@@ -128,7 +130,8 @@ function drawGeneratorCanvas(
       const frac = i / samples;
       const t = frac * windowSec + phaseSec;
       const volts = settings.active
-        ? settings.offsetV + vp * evaluateWaveform(settings.waveform, omega * t, settings.dutyCycle)
+        ? settings.offsetV +
+          vp * evaluateWaveform(settings.waveform, omega * t + phaseRad, settings.dutyCycle)
         : 0;
       const x = pad + frac * plotW;
       const y = midY - volts * pixelsPerVolt;
@@ -169,6 +172,7 @@ export function SignalGenerator({
   onChange,
   onSendToOscilloscope,
   onSendToSpectrum,
+  onSendToMultimeter,
 }: SignalGeneratorProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapperRef = useRef<HTMLDivElement>(null);
@@ -381,7 +385,7 @@ export function SignalGenerator({
               </span>
             </div>
             <p className="text-[11px] text-slate-400">
-              Sine, Square (PWM) &amp; Triangle · Optional Browser Audio Tone Monitor
+              Sine, Square (PWM), Triangle &amp; Sawtooth · Phase 0–360° · Optional Audio Monitor
             </p>
           </div>
         </div>
@@ -540,6 +544,16 @@ export function SignalGenerator({
               <span>View Harmonics in Spectrum</span>
               <ArrowRight className="h-3.5 w-3.5" />
             </button>
+            {onSendToMultimeter && (
+              <button
+                type="button"
+                onClick={onSendToMultimeter}
+                className="inline-flex items-center gap-2 rounded-full border border-emerald-400/35 bg-emerald-500/10 px-4 py-2 text-xs font-semibold text-emerald-300 transition-colors hover:bg-emerald-500/20 cursor-pointer"
+              >
+                <span>Measure on Multimeter</span>
+                <ArrowRight className="h-3.5 w-3.5" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -553,7 +567,7 @@ export function SignalGenerator({
             <div
               role="group"
               aria-label="Signal generator waveform type"
-              className="grid grid-cols-3 gap-2"
+              className="grid grid-cols-2 sm:grid-cols-4 gap-2"
             >
               {GENERATOR_WAVEFORM_OPTIONS.map((opt) => {
                 const isActive = settings.waveform === opt.id;
@@ -725,6 +739,42 @@ export function SignalGenerator({
                 Zero Offset
               </button>
               <span>+5.0 V</span>
+            </div>
+          </div>
+
+          {/* Phase Adjustment */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label htmlFor="gen-phase" className="text-xs font-bold uppercase tracking-wider text-slate-300">
+                Phase Offset
+              </label>
+              <span className="font-mono text-xs font-semibold text-amber-300 tabular-nums">
+                {settings.phaseDeg}°
+              </span>
+            </div>
+            <input
+              id="gen-phase"
+              type="range"
+              min={0}
+              max={360}
+              step={5}
+              value={settings.phaseDeg}
+              onChange={(e) =>
+                onChange((prev) => ({ ...prev, phaseDeg: Number(e.target.value) }))
+              }
+              className="w-full accent-amber-400 cursor-pointer"
+            />
+            <div className="flex justify-between font-mono text-[10px] text-slate-500">
+              {[0, 90, 180, 270].map((deg) => (
+                <button
+                  key={deg}
+                  type="button"
+                  onClick={() => onChange((prev) => ({ ...prev, phaseDeg: deg }))}
+                  className="hover:text-amber-300 cursor-pointer"
+                >
+                  {deg}°
+                </button>
+              ))}
             </div>
           </div>
         </div>

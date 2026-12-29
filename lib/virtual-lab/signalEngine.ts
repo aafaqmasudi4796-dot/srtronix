@@ -1,14 +1,25 @@
 export type WaveformType = 'sine' | 'square' | 'triangle' | 'sawtooth';
 
-export type GeneratorWaveformType = 'sine' | 'square' | 'triangle';
+export type GeneratorWaveformType = WaveformType;
 
-export type InstrumentTab = 'oscilloscope' | 'generator' | 'spectrum';
+export type InstrumentTab =
+  | 'oscilloscope'
+  | 'generator'
+  | 'spectrum'
+  | 'multimeter'
+  | 'power-supply';
 
 export type CouplingMode = 'DC' | 'AC' | 'GND';
 
 export type TriggerSlope = 'rising' | 'falling';
 
+export type TriggerMode = 'auto' | 'normal' | 'single';
+
+export type TriggerSource = 'ch1' | 'ch2';
+
 export type SpectrumRbw = 'narrow' | 'medium' | 'wide';
+
+export type FftWindowType = 'hann' | 'blackman' | 'rect';
 
 export type SpectrumSourceMode =
   | 'synced'
@@ -24,10 +35,25 @@ export interface OscilloscopeSettings {
   offsetV: number;
   dutyCycle: number; // 10..90 (% for square wave)
   coupling: CouplingMode;
+  // Channel 2 (dual-channel support)
+  ch2Enabled: boolean;
+  ch2Waveform: WaveformType;
+  ch2FrequencyHz: number;
+  ch2AmplitudeVp: number;
+  ch2OffsetV: number;
+  ch2DutyCycle: number;
+  ch2PhaseDeg: number; // 0..360
+  ch2Coupling: CouplingMode;
+  ch2VoltsPerDiv: number;
+  // Trigger & Acquisition
   triggerLevelV: number;
   triggerSlope: TriggerSlope;
+  triggerMode: TriggerMode;
+  triggerSource: TriggerSource;
+  // Scales & Display
   timePerDivSec: number;
   voltsPerDiv: number;
+  cursorsEnabled: boolean;
   running: boolean;
 }
 
@@ -37,6 +63,7 @@ export interface SignalGeneratorSettings {
   amplitudeVpp: number;
   offsetV: number;
   dutyCycle: number; // 10..90 (% for square wave)
+  phaseDeg: number;  // 0..360 degrees
   active: boolean;
 }
 
@@ -46,6 +73,8 @@ export interface SpectrumSettings {
   spanHz: number;
   refLevelDbm: number;
   rbw: SpectrumRbw;
+  windowType: FftWindowType;
+  analysisMode: 'fft' | 'analytical';
   running: boolean;
   peakHold: boolean;
 }
@@ -132,10 +161,22 @@ export const DEFAULT_OSCILLOSCOPE_SETTINGS: OscilloscopeSettings = {
   offsetV: 0,
   dutyCycle: 50,
   coupling: 'DC',
+  ch2Enabled: false,
+  ch2Waveform: 'square',
+  ch2FrequencyHz: 1000,
+  ch2AmplitudeVp: 1.5,
+  ch2OffsetV: 0,
+  ch2DutyCycle: 50,
+  ch2PhaseDeg: 90,
+  ch2Coupling: 'DC',
+  ch2VoltsPerDiv: 1,
   triggerLevelV: 0,
   triggerSlope: 'rising',
+  triggerMode: 'auto',
+  triggerSource: 'ch1',
   timePerDivSec: 0.0005, // 500 us/div -> 5 ms window -> 5 cycles at 1 kHz
   voltsPerDiv: 1,        // 1 V/div -> +-4V vertical range
+  cursorsEnabled: false,
   running: true,
 };
 
@@ -145,6 +186,7 @@ export const DEFAULT_GENERATOR_SETTINGS: SignalGeneratorSettings = {
   amplitudeVpp: 5.0,
   offsetV: 0.0,
   dutyCycle: 50,
+  phaseDeg: 0,
   active: true,
 };
 
@@ -154,6 +196,8 @@ export const DEFAULT_SPECTRUM_SETTINGS: SpectrumSettings = {
   spanHz: 10000,
   refLevelDbm: 0,
   rbw: 'medium',
+  windowType: 'hann',
+  analysisMode: 'fft',
   running: true,
   peakHold: true,
 };
@@ -190,14 +234,12 @@ export const WAVEFORM_OPTIONS: {
   },
 ];
 
-export const GENERATOR_WAVEFORM_OPTIONS = WAVEFORM_OPTIONS.filter(
-  (w): w is {
-    id: GeneratorWaveformType;
-    label: string;
-    shortLabel: string;
-    description: string;
-  } => w.id !== 'sawtooth'
-);
+export const GENERATOR_WAVEFORM_OPTIONS: {
+  id: GeneratorWaveformType;
+  label: string;
+  shortLabel: string;
+  description: string;
+}[] = WAVEFORM_OPTIONS;
 
 /**
  * Evaluate a normalized periodic waveform in range [-1, 1] at phase in radians.
@@ -598,6 +640,254 @@ export function getSimulatedSignalComponents(
  * exact harmonic synthesis (including PWM duty cycle), and animated noise floor.
  */
 export function generateSpectrumTrace(
+  settings: SpectrumSettings,
+  waveform: WaveformType,
+  fundamentalHz: number,
+  amplitudeVp: number,
+  numBins: number,
+  phaseTick: number,
+  dutyCycle = 50
+): SpectrumTraceResult {
+  if (settings.analysisMode === 'fft') {
+    return generateFftSpectrumTrace(
+      settings,
+      waveform,
+      fundamentalHz,
+      amplitudeVp,
+      numBins,
+      phaseTick,
+      dutyCycle
+    );
+  }
+  return generateAnalyticalSpectrumTrace(
+    settings,
+    waveform,
+    fundamentalHz,
+    amplitudeVp,
+    numBins,
+    phaseTick,
+    dutyCycle
+  );
+}
+
+/**
+ * Real windowed Radix-2 Cooley-Tukey FFT over a sampled time-domain buffer.
+ * Supports Hann, Blackman, and Rectangular windows with coherent-gain compensation
+ * and accurate 50 ohm attenuated dBm magnitude conversion.
+ */
+export function generateFftSpectrumTrace(
+  settings: SpectrumSettings,
+  waveform: WaveformType,
+  fundamentalHz: number,
+  amplitudeVp: number,
+  numBins: number,
+  phaseTick: number,
+  dutyCycle = 50
+): SpectrumTraceResult {
+  const minDbm = settings.refLevelDbm - 100;
+  const maxDbm = settings.refLevelDbm;
+  const halfSpan = settings.spanHz / 2;
+  const startFreqHz = Math.max(0, settings.centerFreqHz - halfSpan);
+  const stopFreqHz = startFreqHz + settings.spanHz;
+
+  // Choose FFT length by RBW (more samples => narrower frequency bin width!)
+  const fftSize =
+    settings.rbw === 'narrow' ? 2048 : settings.rbw === 'wide' ? 512 : 1024;
+  // Choose sample rate so Nyquist comfortably exceeds stopFreqHz
+  const sampleRate = Math.max(stopFreqHz * 2.15, fundamentalHz * 12, 2000);
+  const re = new Float64Array(fftSize);
+  const im = new Float64Array(fftSize);
+
+  const isOutputOff =
+    (settings.sourceMode === 'synced' || settings.sourceMode === 'oscilloscope') &&
+    amplitudeVp <= 0.0001;
+
+  // Build window weights & compute coherent gain
+  const window = new Float64Array(fftSize);
+  let windowSum = 0;
+  for (let n = 0; n < fftSize; n++) {
+    let w = 1;
+    if (settings.windowType === 'hann') {
+      w = 0.5 * (1 - Math.cos((2 * Math.PI * n) / (fftSize - 1)));
+    } else if (settings.windowType === 'blackman') {
+      w =
+        0.42 -
+        0.5 * Math.cos((2 * Math.PI * n) / (fftSize - 1)) +
+        0.08 * Math.cos((4 * Math.PI * n) / (fftSize - 1));
+    }
+    window[n] = w;
+    windowSum += w;
+  }
+  const coherentGain = windowSum / fftSize;
+
+  // Deterministic tiny thermal noise floor (~ -86 dBm scaled by RBW)
+  const noiseFloorDbm =
+    settings.refLevelDbm - 86 + (settings.rbw === 'narrow' ? -5 : settings.rbw === 'wide' ? 6 : 0);
+  const noiseVrms = Math.sqrt(Math.pow(10, (noiseFloorDbm + SIMULATED_INPUT_ATTEN_DB) / 10) * 0.05);
+  const modOffset = Math.max(400, fundamentalHz * 0.45);
+  const phaseJitter = phaseTick * 0.37;
+
+  for (let n = 0; n < fftSize; n++) {
+    const t = n / sampleRate;
+    let v = 0;
+
+    if (!isOutputOff) {
+      if (settings.sourceMode === 'single-tone') {
+        v =
+          amplitudeVp * Math.sin(2 * Math.PI * fundamentalHz * t + phaseJitter) +
+          amplitudeVp * 0.006 * Math.sin(2 * Math.PI * fundamentalHz * 2 * t);
+      } else if (settings.sourceMode === 'multi-tone') {
+        v =
+          amplitudeVp * 0.72 * Math.sin(2 * Math.PI * fundamentalHz * t + phaseJitter) +
+          amplitudeVp * 0.29 * Math.sin(2 * Math.PI * fundamentalHz * 2.35 * t) +
+          amplitudeVp * 0.145 * Math.sin(2 * Math.PI * fundamentalHz * 3.8 * t) +
+          amplitudeVp * 0.065 * Math.sin(2 * Math.PI * fundamentalHz * 5.5 * t);
+      } else if (settings.sourceMode === 'modulated') {
+        // Double-sideband AM signal: fc * (1 + m * cos(2*pi*fm*t))
+        const carrier = Math.sin(2 * Math.PI * fundamentalHz * t + phaseJitter);
+        const mod = 1 + 0.5 * Math.cos(2 * Math.PI * modOffset * t);
+        v = amplitudeVp * 0.72 * mod * carrier;
+      } else {
+        // Exact time-domain waveform from Signal Generator or Oscilloscope
+        v = amplitudeVp * evaluateWaveform(waveform, 2 * Math.PI * fundamentalHz * t + phaseJitter, dutyCycle);
+        // Remove DC mean for AC spectrum clarity
+        if (waveform === 'square') {
+          const d = clamp(dutyCycle, 10, 90) / 100;
+          v -= amplitudeVp * (2 * d - 1);
+        }
+      }
+    }
+
+    // Add tiny deterministic pseudo-random noise
+    const pseudo =
+      Math.sin(n * 12.9898 + phaseTick * 4.13) * 43758.5453;
+    const white = (pseudo - Math.floor(pseudo)) * 2 - 1;
+    re[n] = (v + white * noiseVrms * 1.8) * window[n];
+    im[n] = 0;
+  }
+
+  computeRadix2Fft(re, im);
+
+  // Convert single-sided FFT bins [1..fftSize/2] to dBm
+  const halfBins = fftSize >> 1;
+  const binResHz = sampleRate / fftSize;
+  const fftDbm = new Float32Array(halfBins);
+
+  for (let k = 0; k < halfBins; k++) {
+    const mag = Math.hypot(re[k], im[k]);
+    // Single-sided peak amplitude scaling (DC & Nyquist aren't doubled)
+    const scale = k === 0 ? 1 : 2;
+    const vp = (scale * mag) / (fftSize * coherentGain);
+    const vrms = Math.max(1e-7, vp / Math.SQRT2);
+    const powerMw = (vrms * vrms) / 50 * 1000;
+    const dbm = 10 * Math.log10(powerMw) - SIMULATED_INPUT_ATTEN_DB;
+    fftDbm[k] = clamp(dbm, minDbm, maxDbm);
+  }
+
+  // Resample/max-hold each display bin across its frequency interval so sharp FFT peaks never vanish
+  const bins = new Float32Array(numBins);
+  const freqs = new Float32Array(numBins);
+  let peakBinIndex = 0;
+  let peakPowerDbm = minDbm;
+  let peakFrequencyHz = startFreqHz;
+
+  for (let i = 0; i < numBins; i++) {
+    const f0 = startFreqHz + (i / numBins) * settings.spanHz;
+    const f1 = startFreqHz + ((i + 1) / numBins) * settings.spanHz;
+    const fMid = (f0 + f1) / 2;
+    freqs[i] = fMid;
+
+    const kStart = Math.max(1, Math.floor(f0 / binResHz));
+    const kEnd = Math.min(halfBins - 1, Math.ceil(f1 / binResHz));
+    let val = minDbm;
+
+    if (kStart <= kEnd) {
+      for (let k = kStart; k <= kEnd; k++) {
+        if (fftDbm[k] > val) val = fftDbm[k];
+      }
+    } else {
+      // Linear interpolation when zoomed inside a single FFT bin
+      const fk = clamp(fMid / binResHz, 1, halfBins - 2);
+      const lo = Math.floor(fk);
+      const frac = fk - lo;
+      val = fftDbm[lo] * (1 - frac) + fftDbm[lo + 1] * frac;
+    }
+
+    bins[i] = clamp(val, minDbm, maxDbm);
+    if (bins[i] > peakPowerDbm) {
+      peakPowerDbm = bins[i];
+      peakBinIndex = i;
+      peakFrequencyHz = fMid;
+    }
+  }
+
+  // Detect local spectral peaks directly from the FFT trace
+  const peaks: SpectrumPeak[] = [];
+  const thresholdDbm = noiseFloorDbm + 14;
+  for (let i = 2; i < numBins - 2; i++) {
+    const v = bins[i];
+    if (
+      v > thresholdDbm &&
+      v >= bins[i - 1] &&
+      v >= bins[i + 1] &&
+      v > bins[i - 2] &&
+      v > bins[i + 2]
+    ) {
+      // Avoid duplicate adjacent peaks within ~1.5% span
+      const last = peaks[peaks.length - 1];
+      if (!last || Math.abs(freqs[i] - last.frequencyHz) > settings.spanHz * 0.02) {
+        peaks.push({
+          frequencyHz: freqs[i],
+          powerDbm: v,
+          label: `P${peaks.length + 1}`,
+        });
+      } else if (v > last.powerDbm) {
+        last.frequencyHz = freqs[i];
+        last.powerDbm = v;
+      }
+    }
+  }
+
+  // Sort strongest first and tag fundamental/harmonics cleanly
+  const sortedPeaks = peaks
+    .sort((a, b) => b.powerDbm - a.powerDbm)
+    .slice(0, 6)
+    .map((p, idx) => {
+      if (isSyncedOrOsc(settings.sourceMode) && fundamentalHz > 0) {
+        const ratio = p.frequencyHz / fundamentalHz;
+        const nearestInt = Math.round(ratio);
+        if (nearestInt >= 1 && nearestInt <= 12 && Math.abs(ratio - nearestInt) < 0.08) {
+          return {
+            ...p,
+            label: nearestInt === 1 ? 'f₀' : `${nearestInt}f₀`,
+          };
+        }
+      }
+      return { ...p, label: `P${idx + 1}` };
+    });
+
+  return {
+    bins,
+    freqs,
+    startFreqHz,
+    stopFreqHz,
+    minDbm,
+    maxDbm,
+    peakFrequencyHz,
+    peakPowerDbm,
+    peakBinIndex,
+    detectedPeaks: sortedPeaks,
+  };
+}
+
+function isSyncedOrOsc(mode: SpectrumSourceMode): boolean {
+  return mode === 'synced' || mode === 'oscilloscope';
+}
+
+/**
+ * Analytical Fourier harmonic trace (preserved as toggleable reference mode).
+ */
+export function generateAnalyticalSpectrumTrace(
   settings: SpectrumSettings,
   waveform: WaveformType,
   fundamentalHz: number,

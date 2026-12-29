@@ -11,6 +11,7 @@ import {
   formatFrequency,
   formatSpanLabel,
   generateSpectrumTrace,
+  type FftWindowType,
   type SpectrumPeak,
   type SpectrumRbw,
   type SpectrumSettings,
@@ -325,6 +326,8 @@ export function SpectrumAnalyser({
     settings.spanHz,
     settings.refLevelDbm,
     settings.rbw,
+    settings.windowType,
+    settings.analysisMode,
     sourceWaveform,
     sourceFrequencyHz,
     sourceAmplitudeVp,
@@ -535,7 +538,9 @@ export function SpectrumAnalyser({
               </span>
             </div>
             <p className="text-[11px] text-slate-400">
-              Harmonic Spectrum · RBW &amp; Ref Level · Hover for Cursor Readout
+              {settings.analysisMode === 'fft'
+                ? `Radix-2 FFT · ${settings.windowType.toUpperCase()} Window · Live Harmonic Analysis`
+                : 'Analytical Fourier Synthesis · RBW & Ref Level'}
             </p>
           </div>
         </div>
@@ -609,8 +614,37 @@ export function SpectrumAnalyser({
                 REF {settings.refLevelDbm} dBm · RBW {settings.rbw.toUpperCase()}
               </span>
             </div>
-            <span className="text-sky-300">
-              {settings.peakHold ? 'PK HOLD ON' : 'LIVE TRACE'}
+            <span className="text-sky-300 inline-flex items-center gap-2">
+              {settings.analysisMode === 'fft' && (
+                <span className="text-slate-400">
+                  N={settings.rbw === 'narrow' ? 2048 : settings.rbw === 'wide' ? 512 : 1024}
+                </span>
+              )}
+              <span>{settings.peakHold ? 'PK HOLD ON' : 'LIVE TRACE'}</span>
+              {settings.peakHold && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    peakHoldRef.current = null;
+                    if (canvasRef.current) {
+                      drawSpectrumCanvas(
+                        canvasRef.current,
+                        settings,
+                        sourceWaveform,
+                        sourceFrequencyHz,
+                        sourceAmplitudeVp,
+                        sourceDutyCycle,
+                        tickRef.current,
+                        peakHoldRef,
+                        hoverRef
+                      );
+                    }
+                  }}
+                  className="rounded border border-sky-400/35 bg-sky-500/10 px-1.5 py-0.5 text-[9.5px] font-semibold text-sky-200 hover:bg-sky-500/20 cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
             </span>
           </div>
 
@@ -759,6 +793,55 @@ export function SpectrumAnalyser({
 
           {/* RBW & Reference Level */}
           <div className="grid grid-cols-2 gap-3 border-t border-white/10 pt-3">
+            <div className="space-y-1.5">
+              <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-300 block">
+                Analysis Engine
+              </span>
+              <div className="flex gap-1">
+                {(['fft', 'analytical'] as const).map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    aria-pressed={settings.analysisMode === m}
+                    onClick={() => onChange((prev) => ({ ...prev, analysisMode: m }))}
+                    className={`flex-1 rounded py-1 font-mono text-[9.5px] font-bold uppercase transition-colors cursor-pointer ${
+                      settings.analysisMode === m
+                        ? 'bg-emerald-400 text-[#040D1E]'
+                        : 'border border-white/15 bg-[#0D1C36] text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {m === 'fft' ? 'FFT' : 'Exact'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-300 block">
+                FFT Window
+              </span>
+              <div className="flex gap-1">
+                {(['hann', 'blackman', 'rect'] as FftWindowType[]).map((w) => (
+                  <button
+                    key={w}
+                    type="button"
+                    disabled={settings.analysisMode !== 'fft'}
+                    aria-pressed={settings.windowType === w}
+                    onClick={() => onChange((prev) => ({ ...prev, windowType: w }))}
+                    className={`flex-1 rounded py-1 font-mono text-[9px] font-bold uppercase transition-colors cursor-pointer disabled:opacity-40 ${
+                      settings.windowType === w
+                        ? 'bg-[#38BDF8] text-[#040D1E]'
+                        : 'border border-white/15 bg-[#0D1C36] text-slate-400 hover:text-white'
+                    }`}
+                  >
+                    {w === 'blackman' ? 'Blk' : w}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
               <span className="text-[10.5px] font-bold uppercase tracking-wider text-slate-300 block">
                 RBW

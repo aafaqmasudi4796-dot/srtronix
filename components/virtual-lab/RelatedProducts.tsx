@@ -45,6 +45,22 @@ const INSTRUMENT_PRODUCT_MAP: Record<
     productIds: ['bench-oscilloscope-sds1102', 'owon-owh9800-series-power-meter'],
     note: 'Need a dedicated RF spectrum analyser for your laboratory? Use Request a Quote to ask our Bengaluru engineering desk about custom sourcing.',
   },
+  multimeter: {
+    heading: 'Explore Real SRTRONIX Multimeters',
+    subtitle:
+      'Move from simulated probing to field-ready True-RMS handheld multimeters and multi-function scopes.',
+    productIds: ['clamp-multimeter-cm2100b', 'handheld-oscilloscope-hds272s'],
+  },
+  'power-supply': {
+    heading: 'Explore DC Power Supplies & Electronic Loads',
+    subtitle:
+      'Precision programmable bench DC supplies and electronic loads from the verified SRTRONIX catalogue.',
+    productIds: [
+      'dc-power-supply-mps-200',
+      '3-in-1-power-supply-spm3103',
+      'owon-oel85-series-dc-electronic-load',
+    ],
+  },
 };
 
 export function RelatedProducts({ instrument }: RelatedProductsProps) {

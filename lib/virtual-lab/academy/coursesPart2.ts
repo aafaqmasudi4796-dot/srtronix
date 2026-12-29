@@ -1,0 +1,712 @@
+import type { AcademyCourse, AcademyLesson } from './academyTypes';
+
+function lesson(
+  slug: string,
+  title: string,
+  durationMin: number,
+  intro: string,
+  explanation: string,
+  theory: string,
+  definitions: { term: string; meaning: string }[],
+  formulas: string[],
+  workedExample: { problem: string; steps: string[]; answer: string },
+  diagramType: AcademyLesson['diagramType'],
+  interactiveHref: string,
+  interactiveLabel: string,
+  applications: string[],
+  commonMistakes: string[],
+  summary: string,
+  check: { question: string; options: string[]; answer: string; explanation: string }
+): AcademyLesson {
+  return {
+    slug,
+    title,
+    durationMin,
+    introduction: intro,
+    explanation,
+    theory,
+    definitions,
+    formulas,
+    workedExample,
+    diagramType,
+    interactiveHref,
+    interactiveLabel,
+    applications,
+    commonMistakes,
+    summary,
+    check,
+  };
+}
+
+/** Categories 6–10 (15 courses, 3 per category) */
+export const ACADEMY_COURSES_PART2: AcademyCourse[] = [
+  // 6. ELECTRICAL MEASUREMENTS & INSTRUMENTATION
+  {
+    slug: 'oscilloscope-mastery',
+    code: 'MI-601',
+    title: 'Oscilloscope Operation & Probing',
+    category: 'measurements-instrumentation',
+    difficulty: 'Beginner',
+    durationMin: 40,
+    description: 'Graticule reading, AC/DC/GND coupling, Auto/Normal/Single triggers, and dual ΔT/ΔV cursors.',
+    prerequisites: ['EE-102 AC Fundamentals'],
+    objectives: ['Set Time/div and Volts/div cleanly.', 'Stabilize repeating waveforms with edge triggering.'],
+    relatedExperimentSlugs: ['rc-charging-discharging', 'ac-signal-analysis-frequency-response'],
+    chapters: [
+      {
+        title: 'Using Digital Storage Oscilloscopes',
+        lessons: [
+          lesson(
+            'graticule-and-triggering',
+            'Graticules, Coupling & Trigger Stabilization',
+            15,
+            'An oscilloscope freezes fast-changing voltages into a clear Voltage-vs-Time picture.',
+            'A standard 10×8 graticule displays 10 horizontal time divisions and 8 vertical voltage divisions. AC coupling inserts a series capacitor to block DC offset so small AC ripples can be zoomed in.',
+            'Triggering synchronizes each sweep to a chosen voltage crossing and slope (rising or falling) so periodic signals stand rock steady on screen.',
+            [
+              { term: 'AC Coupling', meaning: 'Blocks DC component to inspect small AC ripple or noise.' },
+              { term: 'Single Shot', meaning: 'Captures one triggered event and halts for inspection.' },
+            ],
+            ['Total Time = 10 × (Time/div)', 'f = 1 / ΔT'],
+            {
+              problem: 'One sine cycle spans 4 horizontal divisions at 500 µs/div. Find frequency.',
+              steps: ['T = 4 × 500 µs = 2.0 ms', 'f = 1 / 0.002 = 500 Hz'],
+              answer: '500 Hz',
+            },
+            'scope-graticule',
+            '/virtual-lab?instrument=oscilloscope',
+            'Practice on Virtual Oscilloscope',
+            ['Clock timing verification', 'Ripple measurement', 'Transient debug'],
+            ['Leaving trigger level outside the waveform swing (causes untriggered rolling).'],
+            'Use Auto Set first, then refine Time/div, Volts/div, coupling, and ΔT/ΔV cursors.',
+            { question: 'What does AC coupling remove from the displayed trace?', options: ['High frequencies', 'DC offset', 'Trigger marker', 'Phase shift'], answer: 'DC offset', explanation: 'A series coupling capacitor blocks steady 0 Hz DC voltage.' }
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'dmm-measurement-accuracy',
+    code: 'MI-602',
+    title: 'Digital Multimeter Techniques',
+    category: 'measurements-instrumentation',
+    difficulty: 'Beginner',
+    durationMin: 30,
+    description: 'True-RMS voltage, series current shunts, continuity testing, diode drops, and manual range OL.',
+    prerequisites: ['EE-101 DC Fundamentals'],
+    objectives: ['Avoid blowing current fuses with proper series probing.', 'Interpret OL overload cleanly.'],
+    relatedExperimentSlugs: ['ohms-law', 'diode-characteristics'],
+    chapters: [
+      {
+        title: 'Bench & Field Probing',
+        lessons: [
+          lesson(
+            'safe-dmm-probing',
+            'Range Selection, Continuity & Diode Check',
+            15,
+            'Correct jack and mode selection prevents damage and yields trustworthy readings.',
+            'Measure voltage in parallel (10 MΩ input impedance) and current strictly in series. Always disconnect circuit power before measuring resistance or continuity.',
+            'In Diode mode, a healthy silicon junction drops ~0.6–0.7 V forward and shows OL (open) when probes are reversed.',
+            [
+              { term: 'OL', meaning: 'Overload — input exceeds selected manual range or path is open.' },
+              { term: 'Continuity', meaning: 'Audible buzzer alert when resistance drops below ~50 Ω.' },
+            ],
+            ['V = I · R_shunt', 'P_burden = I² · R_shunt'],
+            {
+              problem: 'Probing a 5.0 V USB rail on a manual 2 V DMM range displays what?',
+              steps: ['5.0 V > 2.0 V range limit'],
+              answer: 'OL (switch to 20 V or AUTO range).',
+            },
+            'ohms-loop',
+            '/virtual-lab?instrument=multimeter',
+            'Practice on Virtual DMM',
+            ['Rail verification', 'Cable continuity checks', 'Diode testing'],
+            ['Leaving the red lead in the 10 A jack when probing voltage across a rail.'],
+            'Move red lead to V/Ω, pick AUTO or higher range, and isolate power before Ω checks.',
+            { question: 'What does OL signify when testing a diode in reverse bias?', options: ['Shorted diode', 'Normal blocking behavior', 'Low battery', 'AC ripple'], answer: 'Normal blocking behavior', explanation: 'A good diode blocks reverse current, reading open-loop (OL).' }
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'signal-generators-psu-bench',
+    code: 'MI-603',
+    title: 'Function Generators & Bench Power Supplies',
+    category: 'measurements-instrumentation',
+    difficulty: 'Intermediate',
+    durationMin: 35,
+    description: 'DDS stimulus generation, PWM duty cycle, phase offsets, and CV/CC power supply protection.',
+    prerequisites: ['MI-601 Oscilloscope Operation'],
+    objectives: ['Route DDS signals cleanly to time and frequency domains.', 'Use CV/CC clamping safely.'],
+    relatedExperimentSlugs: ['ac-signal-analysis-frequency-response'],
+    chapters: [
+      {
+        title: 'Source & Stimulus Bench',
+        lessons: [
+          lesson(
+            'dds-and-cv-cc',
+            'Stimulus Routing & CV/CC Power Control',
+            15,
+            'Reliable testing pairs a clean stimulus source with protected power delivery.',
+            'Direct Digital Synthesis (DDS) generators produce Sine, Square (with variable duty cycle), Triangle, and Sawtooth waves with precise frequency and phase control.',
+            'Bench supplies regulate constant voltage (CV) until load current reaches I_limit; they then clamp current (CC) and lower output voltage Vout = I_limit × R_load.',
+            [
+              { term: 'DDS', meaning: 'Direct Digital Synthesis — lookup-table phase-accumulator waveform source.' },
+              { term: 'Duty Cycle', meaning: 'Percentage of a square-wave cycle spent high.' },
+            ],
+            ['Vout(CC) = I_limit × R_load', 'P = Vout × Iout'],
+            {
+              problem: 'A PSU set to 12 V / 1 A limit powers a 10 Ω load. Find Vout, Iout, and mode.',
+              steps: ['Ideal I = 12 / 10 = 1.2 A > 1.0 A limit', 'Clamps to CC: Iout = 1.0 A, Vout = 1.0 × 10 = 10 V'],
+              answer: 'CC Mode: 10.0 V, 1.00 A, 10.0 W',
+            },
+            'divider',
+            '/virtual-lab?instrument=generator',
+            'Open Signal Generator',
+            ['Frequency sweeps', 'PWM driver testing', 'Safe board bring-up'],
+            ['Forgetting 50 Ω vs High-Z termination factor (2× amplitude mismatch).'],
+            'Start power bring-up in CC-protected limits and verify waveforms on a scope.',
+            { question: 'If load demand exceeds I_limit, a bench PSU switches from CV to:', options: ['AC mode', 'CC mode', 'Open circuit', 'Bypass'], answer: 'CC mode', explanation: 'Constant-Current mode protects both load and supply.' }
+          ),
+        ],
+      },
+    ],
+  },
+
+  // 7. SIGNALS & SYSTEMS
+  {
+    slug: 'fourier-harmonics-analysis',
+    code: 'SS-701',
+    title: 'Fourier Series & Waveform Harmonics',
+    category: 'signals-systems',
+    difficulty: 'Intermediate',
+    durationMin: 40,
+    description: 'Decompose square, triangle, and sawtooth waveforms into exact sinusoidal harmonic lines.',
+    prerequisites: ['EE-102 AC Fundamentals'],
+    objectives: ['Predict harmonic content of periodic waveforms.', 'Read fundamental and harmonic peaks in dBm.'],
+    relatedExperimentSlugs: ['ac-signal-analysis-frequency-response'],
+    chapters: [
+      {
+        title: 'Frequency-Domain View',
+        lessons: [
+          lesson(
+            'harmonics-square-saw',
+            'Odd & Even Harmonics in Periodic Signals',
+            15,
+            'Sharp transitions in the time domain always require high-frequency harmonics.',
+            'A pure sine wave has one spectral line at f₀. A 50% square wave contains only odd harmonics (f₀, 3f₀, 5f₀…) decaying as 1/n. Triangle waves also have odd harmonics, decaying much faster as 1/n². Sawtooth waves contain both even and odd harmonics.',
+            'In decibels, 3f₀ of a square wave sits 20·log10(1/3) = −9.54 dB below the fundamental f₀.',
+            [
+              { term: 'Fundamental (f₀)', meaning: 'Lowest-frequency sinusoidal component matching signal repetition rate.' },
+              { term: 'dBm', meaning: 'Power referenced to 1 mW into 50 Ω.' },
+            ],
+            ['Sq 3rd harmonic = −9.54 dB', 'dBm = 10·log10(P / 1 mW)'],
+            {
+              problem: 'If a 1 kHz square wave fundamental peaks at −12 dBm, where is 3 kHz?',
+              steps: ['20·log10(1/3) = −9.54 dB', '−12 − 9.54 ≈ −21.5 dBm'],
+              answer: '≈ −21.5 dBm at 3 kHz',
+            },
+            'fft-spectrum',
+            '/virtual-lab?instrument=spectrum',
+            'Inspect FFT Harmonics Live',
+            ['Audio distortion testing', 'EMC pre-compliance', 'Clock EMI checks'],
+            ['Forgetting that faster edge rise times widen RF harmonic bandwidth.'],
+            'Use the Spectrum Analyser in FFT mode to see real-time harmonics of any generator wave.',
+            { question: 'Which periodic wave contains ONLY odd harmonics decaying as 1/n²?', options: ['Sine', '50% Square', 'Triangle', 'Sawtooth'], answer: 'Triangle', explanation: 'Continuous slopes give triangle waves faster 1/n² odd-harmonic roll-off.' }
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'fft-windowing-sampling',
+    code: 'SS-702',
+    title: 'Sampling, Aliasing & FFT Windowing',
+    category: 'signals-systems',
+    difficulty: 'Advanced',
+    durationMin: 40,
+    description: 'Nyquist theorem, spectral leakage, Hann vs Blackman vs Rectangular FFT windows.',
+    prerequisites: ['SS-701 Fourier Series'],
+    objectives: ['Avoid aliasing with fs > 2 fmax.', 'Select appropriate window functions for spectral clarity.'],
+    relatedExperimentSlugs: ['ac-signal-analysis-frequency-response'],
+    chapters: [
+      {
+        title: 'Discrete Frequency Analysis',
+        lessons: [
+          lesson(
+            'nyquist-and-windows',
+            'Nyquist Theorem & Window Leakage Control',
+            15,
+            'Sampling a continuous signal too slowly folds high frequencies down as fake aliases.',
+            'To reconstruct a signal faithfully, sample rate fs must exceed twice the highest frequency component (Nyquist rate). When an FFT buffer does not hold an integer number of cycles, discontinuities smear energy across bins (spectral leakage).',
+            'Hann and Blackman windows smoothly taper buffer edges to zero, suppressing sidelobes dramatically at the expense of slightly wider main-lobe width.',
+            [
+              { term: 'Nyquist Limit', meaning: 'fs / 2 — highest uniquely representable frequency.' },
+              { term: 'Coherent Gain', meaning: 'Amplitude scale correction compensating window attenuation.' },
+            ],
+            ['fs > 2 · fmax', 'Δf = fs / N'],
+            {
+              problem: 'Find FFT bin spacing Δf when fs = 20 kHz and N = 1024.',
+              steps: ['Δf = 20000 / 1024 = 19.53 Hz'],
+              answer: '19.53 Hz per bin',
+            },
+            'fft-spectrum',
+            '/virtual-lab?instrument=spectrum',
+            'Compare Hann / Blackman / Rect',
+            ['DSP audio analyzers', 'Digital scopes', 'Vibration diagnostics'],
+            ['Using Rectangular window on non-periodic bursts (heavy leakage!).'],
+            'Double N to sharpen frequency resolution; apply Hann or Blackman to lower sidelobes.',
+            { question: 'Minimum theoretical sample rate to capture a 10 kHz tone cleanly is:', options: ['5 kHz', '10 kHz', '20 kHz', '100 kHz'], answer: '20 kHz', explanation: 'Nyquist requires fs > 2 × fmax = 20 kHz.' }
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'modulation-sidebands-intro',
+    code: 'SS-703',
+    title: 'AM Modulation & Sideband Spectra',
+    category: 'signals-systems',
+    difficulty: 'Intermediate',
+    durationMin: 30,
+    description: 'Understand carrier, upper/lower sidebands (USB/LSB), and modulation depth.',
+    prerequisites: ['SS-701 Fourier Series'],
+    objectives: ['Identify carrier and sidebands on a spectrum trace.'],
+    relatedExperimentSlugs: [],
+    chapters: [
+      {
+        title: 'Communication Signals',
+        lessons: [
+          lesson(
+            'am-sidebands',
+            'Amplitude Modulation & Bandwidth',
+            15,
+            'Multiplying a high-frequency carrier by a message creates symmetric sidebands fc ± fm.',
+            'An AM signal carries information strictly inside the sidebands; total occupied RF bandwidth equals 2 × fm.',
+            'Switch the Spectrum Analyser source to “AM Sidebands” to observe fc, LSB, and USB directly.',
+            [
+              { term: 'USB / LSB', meaning: 'Upper (fc + fm) and Lower (fc − fm) sideband frequencies.' },
+              { term: 'Bandwidth', meaning: 'Total spectrum occupied = 2 × highest modulating frequency.' },
+            ],
+            ['BW(AM) = 2 × fm', 'LSB = fc − fm', 'USB = fc + fm'],
+            {
+              problem: 'A 10 kHz carrier is AM-modulated by a 2 kHz tone. Find sidebands and BW.',
+              steps: ['LSB = 8 kHz, USB = 12 kHz', 'BW = 12 − 8 = 4 kHz'],
+              answer: '8 kHz & 12 kHz (BW = 4 kHz)',
+            },
+            'fft-spectrum',
+            '/virtual-lab?instrument=spectrum',
+            'View AM Sidebands Profile',
+            ['Radio transmitters', 'Ultrasonic links', 'Carrier telemetry'],
+            ['Assuming modulation depth m > 100% is undistorted (causes overmodulation).'],
+            'Sidebands sit symmetrically at fc ± fm around the main carrier.',
+            { question: 'Total bandwidth of AM with fm = 3 kHz is:', options: ['1.5 kHz', '3 kHz', '6 kHz', '9 kHz'], answer: '6 kHz', explanation: 'BW = 2 × fm = 6 kHz.' }
+          ),
+        ],
+      },
+    ],
+  },
+
+  // 8. POWER ELECTRONICS
+  {
+    slug: 'rectification-filtering',
+    code: 'PE-801',
+    title: 'Half-Wave & Full-Wave Bridge Rectifiers',
+    category: 'power-electronics',
+    difficulty: 'Intermediate',
+    durationMin: 40,
+    description: 'Diode bridge conduction paths, ripple frequency doubling, ripple factor, and bulk filtering.',
+    prerequisites: ['CD-202 PN Junctions'],
+    objectives: ['Compare half-wave vs 4-diode bridge efficiency and ripple.'],
+    relatedExperimentSlugs: ['rectifier-circuits'],
+    chapters: [
+      {
+        title: 'AC-to-DC Conversion',
+        lessons: [
+          lesson(
+            'bridge-rectifier-physics',
+            '4-Diode Bridge Operation & Ripple Factor',
+            15,
+            'Full-wave bridges flip negative AC cycles so power flows to the load during both half-cycles.',
+            'Two diodes conduct in series on each half-cycle (D1+D4 positive, D2+D3 negative), lowering peak output by 2×Vf (~1.4 V) while doubling ripple frequency to 2f.',
+            'Higher ripple frequency (100 Hz vs 50 Hz) shrinks the filter capacitor needed for the same ripple voltage Vripple ≈ Iload / (f_ripple · C).',
+            [
+              { term: 'Ripple Factor (r)', meaning: 'Ratio of AC RMS ripple component to average DC voltage.' },
+              { term: 'PIV', meaning: 'Peak Inverse Voltage each diode must block safely.' },
+            ],
+            ['Vpeak(bridge) = Vp − 2·Vf', 'f_ripple = 2 × f_in', 'r = √((Vrms/Vdc)² − 1)'],
+            {
+              problem: 'On a 10 Vp 50 Hz sine wave, compare half-wave vs bridge peak outputs.',
+              steps: ['Half-wave: 10 − 0.7 = 9.3 V (50 Hz ripple)', 'Full-wave bridge: 10 − 1.4 = 8.6 V (100 Hz ripple)'],
+              answer: 'Half: 9.3 V @ 50 Hz · Bridge: 8.6 V @ 100 Hz',
+            },
+            'bridge-rect',
+            '/virtual-lab/experiments/rectifier-circuits',
+            'Compare Both Live in EXP-09',
+            ['Linear bench supplies', 'Battery chargers', 'AC/DC LED drivers'],
+            ['Grounding AC source negative when using a grounded load across a bridge (shorts diode D4!).'],
+            'Test both Half-Wave and 4-Diode Bridge live inside EXP-09.',
+            { question: 'Output ripple frequency of a 50 Hz full-wave bridge rectifier is:', options: ['25 Hz', '50 Hz', '100 Hz', '200 Hz'], answer: '100 Hz', explanation: 'Both half-cycles create positive pulses: 2 × 50 Hz = 100 Hz.' }
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'linear-voltage-regulation',
+    code: 'PE-802',
+    title: 'Zener & Linear Voltage Regulators',
+    category: 'power-electronics',
+    difficulty: 'Intermediate',
+    durationMin: 35,
+    description: 'Line/load regulation, pass-transistor dissipation, dropout voltage, and thermal sizing.',
+    prerequisites: ['CD-202 PN Junctions'],
+    objectives: ['Size series resistor Rs for Zener regulation.', 'Calculate linear regulator heatsink wattage.'],
+    relatedExperimentSlugs: ['zener-voltage-regulation'],
+    chapters: [
+      {
+        title: 'Regulated DC Rails',
+        lessons: [
+          lesson(
+            'zener-shunt-regulation',
+            'Zener Regulation Limits & Power Loss',
+            15,
+            'Zener shunt regulators maintain stable output over moderate input and load variations.',
+            'Series resistor Rs drops Vin − Vz. Output stays clamped at Vz only while diode current Iz stays positive above the knee current.',
+            'Linear regulators (e.g., 7805/LM317) offer ultra-low output ripple at lower efficiency when Vin >> Vout.',
+            [
+              { term: 'Line Regulation', meaning: 'Change in Vout per change in Vin.' },
+              { term: 'Dropout Voltage', meaning: 'Minimum Vin − Vout required to maintain regulation.' },
+            ],
+            ['Rs = (Vin − Vz) / (Iz + IL)', 'Pz = Vz × Iz'],
+            {
+              problem: '12 V supply, 5.1 V Zener, Rs = 220 Ω, RL = 1 kΩ. Find IL and Iz.',
+              steps: ['Is = (12 − 5.1) / 220 = 31.4 mA', 'IL = 5.1 / 1000 = 5.1 mA', 'Iz = 31.4 − 5.1 = 26.3 mA'],
+              answer: 'IL = 5.1 mA, Iz ≈ 26.3 mA',
+            },
+            'diode-iv',
+            '/virtual-lab/experiments/zener-voltage-regulation',
+            'Run EXP-10: Zener Lab',
+            ['ADC references', 'Low-noise analog rails', 'ESD/surge clamps'],
+            ['Forgetting worst-case Zener wattage at no load (RL = ∞).'],
+            'Always check worst-case power at maximum Vin and minimum load.',
+            { question: 'When load is disconnected from a Zener regulator, Zener current:', options: ['Drops to zero', 'Reaches its maximum', 'Reverses polarity', 'Halves'], answer: 'Reaches its maximum', explanation: 'All series current through Rs now flows through the Zener diode.' }
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'switching-buck-pwm',
+    code: 'PE-803',
+    title: 'PWM & Switching Power Fundamentals',
+    category: 'power-electronics',
+    difficulty: 'Advanced',
+    durationMin: 40,
+    description: 'High-efficiency duty-cycle control, buck converter energy transfer, and inductive flyback diodes.',
+    prerequisites: ['CD-201 Reactive Components', 'CD-203 BJT & MOSFETs'],
+    objectives: ['Compute ideal buck output Vout = D × Vin.', 'Explain flyback diode protection.'],
+    relatedExperimentSlugs: ['rl-transient-response'],
+    chapters: [
+      {
+        title: 'Switched-Mode Power',
+        lessons: [
+          lesson(
+            'buck-duty-cycle',
+            'PWM Duty Cycle & Buck Conversion',
+            15,
+            'Switching transistors fully ON or OFF minimizes heat loss, pushing efficiency past 90%.',
+            'In a buck converter, an LC filter averages a PWM square wave so Vout ≈ D × Vin in continuous conduction mode.',
+            'Because inductors oppose sudden current interruptions (v = L·dI/dt), a freewheeling diode provides a safe current path when the switch opens.',
+            [
+              { term: 'Duty Cycle (D)', meaning: 'Fraction of period Ton / T (0 to 1).' },
+              { term: 'Flyback Diode', meaning: 'Clamps inductive voltage spikes across coils/motors.' },
+            ],
+            ['Vout(buck) = D × Vin', 'D = Ton / (Ton + Toff)'],
+            {
+              problem: 'What duty cycle steps 12 V down to 3.3 V in an ideal buck converter?',
+              steps: ['D = 3.3 / 12 = 0.275'],
+              answer: '27.5% duty cycle',
+            },
+            'rl-curve',
+            '/virtual-lab?instrument=generator',
+            'Explore Square PWM Duty Cycle',
+            ['USB chargers', 'Battery-powered IoT', 'Motor speed drives'],
+            ['Omitting a flyback diode across relay or motor coils.'],
+            'PWM switching trades slightly higher ripple for dramatically higher efficiency.',
+            { question: 'Ideal output of a 24 V buck converter running at 25% duty cycle is:', options: ['4 V', '6 V', '12 V', '18 V'], answer: '6 V', explanation: 'Vout = D × Vin = 0.25 × 24 V = 6 V.' }
+          ),
+        ],
+      },
+    ],
+  },
+
+  // 9. MICROCONTROLLERS & EMBEDDED SYSTEMS
+  {
+    slug: 'gpio-adc-interfacing',
+    code: 'EM-901',
+    title: 'GPIO, Pull-Ups & ADC Sensor Scaling',
+    category: 'microcontrollers-embedded',
+    difficulty: 'Beginner',
+    durationMin: 35,
+    description: 'Digital pin logic thresholds, pull-up resistors, button debounce, and ADC quantization.',
+    prerequisites: ['DE-401 Logic Gates', 'EE-101 DC Fundamentals'],
+    objectives: ['Size pull-up resistors and ADC dividers safely.', 'Compute ADC step resolution (LSB).'],
+    relatedExperimentSlugs: ['voltage-divider', 'led-current-limiting'],
+    chapters: [
+      {
+        title: 'Digital-Analog Boundary',
+        lessons: [
+          lesson(
+            'adc-resolution-scaling',
+            'ADC Quantization & Input Divider Scaling',
+            15,
+            'Microcontroller ADCs map analog voltage into discrete integer counts.',
+            'A 10-bit ADC divides its reference Vref into 2¹⁰ = 1024 levels (0–1023). Higher voltages must be divided down safely below Vref before reaching the pin.',
+            'Voltage dividers also prevent damaging 3.3 V MCUs with 5 V or 12 V automotive/industrial signals.',
+            [
+              { term: 'LSB Size', meaning: 'Smallest voltage step: Vref / (2^N).' },
+              { term: 'Pull-Up', meaning: 'High-value resistor preventing floating input pins.' },
+            ],
+            ['Step = Vref / 2^N', 'Code = round((Vin / Vref) × (2^N − 1))'],
+            {
+              problem: 'What is the LSB step size of a 12-bit ADC referenced to 3.3 V?',
+              steps: ['2¹² = 4096', '3.3 / 4096 = 0.0008057 V'],
+              answer: '≈ 0.806 mV per count',
+            },
+            'divider',
+            '/virtual-lab/experiments/voltage-divider',
+            'Design Input Divider (EXP-05)',
+            ['Battery gauges', 'Thermistor readers', 'Industrial 4–20 mA inputs'],
+            ['Leaving button inputs floating without internal/external pull-ups.'],
+            'Always scale inputs below Vref and verify with a DMM before connecting an MCU.',
+            { question: 'How many total discrete levels does a 10-bit ADC have?', options: ['256', '512', '1024', '4096'], answer: '1024', explanation: '2¹⁰ = 1024 levels (codes 0 through 1023).' }
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'pwm-control-drivers',
+    code: 'EM-902',
+    title: 'PWM Control & Load Drivers',
+    category: 'microcontrollers-embedded',
+    difficulty: 'Intermediate',
+    durationMin: 35,
+    description: 'Dimming LEDs, driving DC motors/relays with BJT/MOSFET low-side switches, and flyback safety.',
+    prerequisites: ['EM-901 GPIO & ADC', 'CD-203 BJT & MOSFETs'],
+    objectives: ['Drive loads above MCU pin limits safely with NPN/MOSFET stages.'],
+    relatedExperimentSlugs: ['transistor-as-a-switch', 'led-current-limiting'],
+    chapters: [
+      {
+        title: 'Embedded Actuation',
+        lessons: [
+          lesson(
+            'low-side-switching',
+            'Low-Side NPN Switching from 3.3 V / 5 V Logic',
+            15,
+            'MCU GPIO pins safely source ~5–20 mA — always buffer relays, solenoids, and lamps.',
+            'Place the transistor between the load and GND (low-side switch), add base resistor Rb to limit pin current, and add a flyback diode across inductive coils.',
+            'Use PWM duty cycle (10–90%) to vary average power smoothly without burning heat in linear resistors.',
+            [
+              { term: 'Low-Side Switch', meaning: 'Transistor connects load’s negative side to GND.' },
+              { term: 'Forced Beta', meaning: 'Conservative Ic/Ib ratio (~10–20) ensuring deep saturation.' },
+            ],
+            ['Ib = (Vgpio − 0.7) / Rb', 'Pavg ≈ D × Vcc × Iload'],
+            {
+              problem: 'Find base current from a 5 V pin driving Rb = 10 kΩ into an NPN base.',
+              steps: ['Ib = (5.0 − 0.7) / 10000 = 0.00043 A'],
+              answer: '0.43 mA (very safe for MCU GPIO)',
+            },
+            'bjt-ce',
+            '/virtual-lab/experiments/transistor-as-a-switch',
+            'Run EXP-12: Transistor Switch',
+            ['Motor speed control', 'LED dimming', 'Solenoid actuation'],
+            ['Forgetting common GND between MCU board and external 12 V supply.'],
+            'Always tie logic and power grounds cleanly at one star point.',
+            { question: 'Why is a resistor required between an MCU pin and an NPN base?', options: ['To boost voltage', 'To limit base current', 'To create AC', 'To remove ground'], answer: 'To limit base current', explanation: 'The base-emitter diode clamps near 0.7 V; Rb limits pin current safely.' }
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'serial-buses-uart-spi-i2c',
+    code: 'EM-903',
+    title: 'UART, SPI & I²C Protocol Basics',
+    category: 'microcontrollers-embedded',
+    difficulty: 'Intermediate',
+    durationMin: 35,
+    description: 'Asynchronous framing, synchronous clocks, open-drain pull-ups, and oscilloscope bus debug.',
+    prerequisites: ['MI-601 Oscilloscope Operation'],
+    objectives: ['Compare pin count, speed, and pull-up requirements of UART, SPI, and I²C.'],
+    relatedExperimentSlugs: [],
+    chapters: [
+      {
+        title: 'Embedded Communication',
+        lessons: [
+          lesson(
+            'bus-comparison',
+            'Comparing UART, SPI & I²C on the Oscilloscope',
+            15,
+            'Choosing the right serial bus balances speed, wire count, and noise immunity.',
+            'UART uses TX/RX with matching baud rates (no clock). SPI uses fast push-pull SCK/MOSI/MISO/CS. I²C uses 2 open-drain wires (SDA/SCL) requiring external pull-up resistors (typically 2.2 kΩ–10 kΩ).',
+            'Inspect rise times on I²C lines with an oscilloscope — rounded RC edges mean pull-up resistance is too large for bus capacitance.',
+            [
+              { term: 'Open-Drain', meaning: 'Pin can pull LOW strongly or release to high-Z (needs pull-up).' },
+              { term: 'Baud Rate', meaning: 'Symbols/bits transmitted per second on UART.' },
+            ],
+            ['t_bit = 1 / Baud', 'tr ≈ 0.8473 · Rp · Cb (I²C)'],
+            {
+              problem: 'What is the duration of 1 bit at 115,200 baud UART?',
+              steps: ['t_bit = 1 / 115200 ≈ 8.68 µs'],
+              answer: '8.68 µs per bit',
+            },
+            'scope-graticule',
+            '/virtual-lab?instrument=oscilloscope',
+            'Inspect Square Clock Timing',
+            ['Sensor modules', 'OLED displays', 'Flash memory interfacing'],
+            ['Forgetting external pull-ups on I²C SDA/SCL lines.'],
+            'Match UART baud, watch SPI clock polarity, and check I²C pull-up rise time.',
+            { question: 'Which bus requires external pull-up resistors because of open-drain drivers?', options: ['SPI', 'UART', 'I²C', 'Differential CAN'], answer: 'I²C', explanation: 'I²C devices only pull SDA/SCL low; pull-up resistors drive the rising edge.' }
+          ),
+        ],
+      },
+    ],
+  },
+
+  // 10. PCB DESIGN & PRACTICAL ELECTRONICS
+  {
+    slug: 'schematic-pcb-layout',
+    code: 'PC-1001',
+    title: 'Schematic Capture & PCB Layout Rules',
+    category: 'pcb-practical',
+    difficulty: 'Beginner',
+    durationMin: 35,
+    description: 'Clean schematic flow, ground planes, decoupling cap placement, and trace current sizing.',
+    prerequisites: ['EE-101 DC Fundamentals'],
+    objectives: ['Organize readable schematics and low-impedance PCB return paths.'],
+    relatedExperimentSlugs: ['series-parallel-resistors'],
+    chapters: [
+      {
+        title: 'From Breadboard to PCB',
+        lessons: [
+          lesson(
+            'decoupling-and-ground-planes',
+            'Decoupling Capacitors & Solid Ground Planes',
+            15,
+            'High-speed switching currents take the path of lowest inductance directly under their trace.',
+            'Place 100 nF ceramic decoupling capacitors right next to every IC power/ground pin pair to supply sharp transient current spikes locally.',
+            'Keep continuous solid ground planes unbroken underneath signal traces to minimize EMI radiation and ground bounce.',
+            [
+              { term: 'Decoupling Cap', meaning: 'Local charge reservoir suppressing rail droop on IC switching.' },
+              { term: 'Via', meaning: 'Plated hole connecting copper traces between PCB layers.' },
+            ],
+            ['V_drop = I · R_trace', 'V_noise = L · dI/dt'],
+            {
+              problem: 'A 1 A trace drops 50 mV over 100 mm. What is its resistance?',
+              steps: ['R = V / I = 0.05 / 1 = 0.05 Ω (50 mΩ)'],
+              answer: '50 mΩ',
+            },
+            'pcb-stackup',
+            '/virtual-lab/circuits',
+            'Sketch Schematic in Simulator',
+            ['2-layer prototyping', 'MCU carrier boards', 'Power distribution'],
+            ['Putting decoupling capacitors far from IC power pins with thin meandering traces.'],
+            'Solid ground planes + tight decoupling prevent most prototype noise mysteries.',
+            { question: 'Where should a 100 nF IC decoupling capacitor be placed?', options: ['Near the USB connector', 'As close as possible to IC VDD/GND pins', 'At the board corner', 'Anywhere on the ground pour'], answer: 'As close as possible to IC VDD/GND pins', explanation: 'Minimizing trace inductance maximizes high-frequency decoupling effectiveness.' }
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'soldering-esd-assembly',
+    code: 'PC-1002',
+    title: 'Soldering, Inspection & ESD Protection',
+    category: 'pcb-practical',
+    difficulty: 'Beginner',
+    durationMin: 30,
+    description: 'Proper wetting, flux chemistry, cold-joint prevention, ESD wrist straps, and visual QA.',
+    prerequisites: ['None'],
+    objectives: ['Recognize shiny concave fillets vs dull cold joints.', 'Follow ESD-safe handling.'],
+    relatedExperimentSlugs: [],
+    chapters: [
+      {
+        title: 'Bench Assembly Craft',
+        lessons: [
+          lesson(
+            'reliable-solder-joints',
+            'Wetting, Flux & Cold-Joint Troubleshooting',
+            15,
+            'A reliable solder joint forms a metallic intermetallic bond, not just mechanical glue.',
+            'Heat both pad and component lead briefly (2–3 s), feed solder onto the joint (not solely the iron tip), and let flux burn off cleanly to leave a smooth concave meniscus.',
+            'Use grounded ESD mats and wrist straps when handling MOSFETs, MCUs, and CMOS ICs — human-body discharges easily exceed 3,000 V.',
+            [
+              { term: 'Cold Joint', meaning: 'Grainy, cracked joint from insufficient heat or premature movement.' },
+              { term: 'Solder Bridge', meaning: 'Unintended short connecting two adjacent pins.' },
+            ],
+            ['R_good < 0.5 Ω (continuity)'],
+            {
+              problem: 'Two adjacent IC pins beep continuously in DMM continuity mode (0.2 Ω). Likely cause?',
+              steps: ['Check for unintended solder bridge or unetched copper sliver.'],
+              answer: 'Clean with flux + solder wick and re-test continuity.',
+            },
+            'pcb-stackup',
+            '/virtual-lab?instrument=multimeter',
+            'Test Shorts with DMM Continuity',
+            ['Through-hole builds', 'SMD rework', 'Prototype QA'],
+            ['Testing power immediately after soldering without a quick continuity check across VCC–GND.'],
+            'Always run a quick unpowered VCC-to-GND continuity check before applying bench power.',
+            { question: 'What should you always check BEFORE powering a freshly soldered PCB?', options: ['Max LED brightness', 'VCC-to-GND short/continuity', 'FFT spectrum', 'Clock phase'], answer: 'VCC-to-GND short/continuity', explanation: 'Catching shorts unpowered saves regulators, traces, and ICs.' }
+          ),
+        ],
+      },
+    ],
+  },
+  {
+    slug: 'systematic-bench-debugging',
+    code: 'PC-1003',
+    title: 'Systematic Electronics Troubleshooting',
+    category: 'pcb-practical',
+    difficulty: 'Intermediate',
+    durationMin: 35,
+    description: 'Half-split fault isolation, power-rail checklists, current signatures, and signal tracing.',
+    prerequisites: ['MI-601 Oscilloscope Operation', 'MI-602 DMM Techniques'],
+    objectives: ['Debug dead or noisy boards systematically instead of guessing.'],
+    relatedExperimentSlugs: ['ohms-law', 'voltage-divider'],
+    chapters: [
+      {
+        title: 'Engineering Debug Method',
+        lessons: [
+          lesson(
+            'debug-workflow',
+            'Visual → Continuity → Power Rails → Signals',
+            15,
+            'Great engineers isolate faults in minutes by testing layers from bottom to top.',
+            'Start with visual inspection, then unpowered resistance checks, then current-limited rail measurements with a DMM, and finally dynamic signal tracing with an oscilloscope.',
+            'Half-split troubleshooting divides a signal chain in the middle repeatedly — cutting debug search time logarithmically.',
+            [
+              { term: 'Half-Split Method', meaning: 'Testing midpoint stage first to rule out half the circuit per step.' },
+              { term: 'Current Signature', meaning: 'Comparing actual board draw against expected healthy idle current.' },
+            ],
+            ['Steps ≈ log2(N stages)'],
+            {
+              problem: 'An 8-stage amplifier chain has zero output. Where should you probe first?',
+              steps: ['After stage 4 (exact midpoint). If signal exists, fault is in stages 5–8; otherwise 1–4.'],
+              answer: 'Stage 4 output (finds fault in ≤ 3 probes).',
+            },
+            'scope-graticule',
+            '/virtual-lab?instrument=oscilloscope',
+            'Trace Signals on Oscilloscope',
+            ['Hardware bring-up', 'Field repair', 'Production test'],
+            ['Swapping random components before confirming supply rails are actually present.'],
+            'Always prove power and clock before chasing software or subtle analog bugs.',
+            { question: 'What is the very first energized check after visual & short checks?', options: ['Replace MCU', 'Measure power supply rails with CC limit', 'Zoom FFT', 'Reflow all pads'], answer: 'Measure power supply rails with CC limit', explanation: 'No circuit works until DC supply rails are accurate and un-shorted.' }
+          ),
+        ],
+      },
+    ],
+  },
+];

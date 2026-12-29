@@ -118,9 +118,9 @@ export function Navbar() {
   const navLinks = [
     { name: 'Home', href: '/', menuKey: 'none' as ActiveMenu },
     { name: 'Products', href: '/products', menuKey: 'products' as ActiveMenu },
-    { name: 'Virtual Lab', href: '/virtual-lab', menuKey: 'none' as ActiveMenu },
-    { name: 'About', href: '/about', menuKey: 'none' as ActiveMenu },
     { name: 'Contact', href: '/contact', menuKey: 'none' as ActiveMenu },
+    { name: 'About', href: '/about', menuKey: 'none' as ActiveMenu },
+    { name: 'Virtual Lab', href: '/virtual-lab', menuKey: 'none' as ActiveMenu },
   ];
 
   return (
