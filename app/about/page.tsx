@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import Link from 'next/link';
 import {
   ShieldCheck,
@@ -15,11 +14,11 @@ import {
 import { Container } from '@/components/ui/Container';
 import { Button } from '@/components/ui/Button';
 import { companyDetails, productCategories } from '@/data/products';
+import { AboutHero } from '@/components/about/AboutHero';
 import { AboutShowcase3D } from '@/components/about/AboutShowcase3D';
 import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
 import { SITE_URL } from '@/lib/site';
 import {
-  HeroMotion,
   ScrollReveal,
   StaggerGroup,
   StaggerItem,
@@ -74,46 +73,9 @@ export default function AboutPage() {
           { name: 'About Us', path: '/about' },
         ]}
       />
-      {/* Hero Section with Laboratory Background - Starts cleanly below fixed navbar */}
-      <section className="relative mt-[48px] sm:mt-[64px] md:mt-[72px] min-h-[calc(100dvh-48px)] sm:min-h-[calc(100dvh-64px)] md:min-h-[calc(100dvh-72px)] flex items-center py-12 sm:py-16 border-b border-white/10 overflow-hidden">
-        <div className="absolute inset-0 z-0 overflow-hidden select-none pointer-events-none" aria-hidden="true">
-          <Image
-            src="/assets/about_lab_workbench_hero_4k.jpg"
-            alt="SRTRONIX Precision Electronics Testing Workbench with Digital Storage Oscilloscope, DC Power Supply, and Signal Generator"
-            fill
-            priority
-            quality={100}
-            unoptimized={true}
-            sizes="100vw"
-            className="object-cover object-center"
-          />
-          <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 via-45% to-transparent pointer-events-none" />
-          <div className="absolute inset-x-0 bottom-0 h-20 sm:h-24 bg-gradient-to-t from-black via-black/35 to-transparent pointer-events-none" />
-        </div>
-
-        {/* Hero Content - Left Aligned */}
-        <Container className="relative z-10">
-          <HeroMotion className="max-w-2xl sm:max-w-3xl text-left space-y-4 sm:space-y-5 rounded-2xl p-4 sm:p-0 bg-black/60 sm:bg-transparent border border-white/5 sm:border-transparent">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 text-amber-200 text-xs font-semibold tracking-wider uppercase border border-white/25 shadow-lg backdrop-blur-md">
-              <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B00] animate-pulse" />
-              <span>ABOUT SRTRONIX</span>
-            </div>
-
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-extrabold text-white tracking-tight leading-[1.14] drop-shadow-[0_2px_16px_rgba(0,0,0,0.95)]">
-              Engineering Precision. <br />
-              <span className="text-[#FF8A33] drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]">
-                Empowering Innovation.
-              </span>
-            </h1>
-
-            <p className="text-sm sm:text-base lg:text-lg text-slate-100 sm:text-slate-200 leading-relaxed font-normal pt-1 max-w-2xl drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]">
-              SRTRONIX is manufacturer of professional electronic test and measurement instruments, specializing in integrated Smart Work Bench Stations and benchtop scientific equipment.
-            </p>
-          </HeroMotion>
-        </Container>
-      </section>
+      <AboutHero />
       {/* Company Overview Section */}
-      <section className="py-12 sm:py-16 lg:py-20 border-b border-white/10 overflow-hidden bg-black">
+      <section id="who-we-are" className="py-12 sm:py-16 lg:py-20 border-b border-white/10 overflow-hidden bg-black scroll-mt-20">
         <Container>
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             {/* Company Overview Text - On the Left Side */}
@@ -163,7 +125,7 @@ export default function AboutPage() {
       </section>
 
       {/* Our Engineering Approach */}
-      <section className="py-12 sm:py-16 lg:py-20 bg-[#070709] border-b border-white/10">
+      <section id="engineering-approach" className="py-12 sm:py-16 lg:py-20 bg-[#070709] border-b border-white/10 scroll-mt-20">
         <Container>
           <ScrollReveal className="max-w-2xl mx-auto text-center space-y-3 mb-10 sm:mb-12">
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight">
@@ -221,7 +183,7 @@ export default function AboutPage() {
       </section>
 
       {/* Engineered & Assembled in India */}
-      <section className="py-12 sm:py-16 lg:py-20 bg-black border-b border-white/10">
+      <section id="made-in-india" className="py-12 sm:py-16 lg:py-20 bg-black border-b border-white/10 scroll-mt-20">
         <Container>
           <ScrollReveal className="max-w-4xl mx-auto rounded-3xl bg-gradient-to-br from-[#060E24] via-[#0B1938] to-[#040B1A] border border-white/10 text-white p-6 sm:p-8 lg:p-12 relative overflow-hidden shadow-xl">
             <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-[#FF6B00]/20 rounded-full blur-3xl pointer-events-none" />
@@ -260,7 +222,7 @@ export default function AboutPage() {
       </section>
 
       {/* Product Expertise Section */}
-      <section className="py-12 sm:py-16 bg-[#070709] border-b border-white/10">
+      <section id="product-expertise" className="py-12 sm:py-16 bg-[#070709] border-b border-white/10 scroll-mt-20">
         <Container>
           <ScrollReveal className="max-w-3xl mx-auto text-center space-y-3 mb-10 sm:mb-12">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight">

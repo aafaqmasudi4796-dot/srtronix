@@ -1,6 +1,5 @@
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import {
   Phone,
   Mail,
@@ -9,15 +8,15 @@ import {
   ExternalLink,
   ShieldCheck,
   Building2,
-  Sparkles,
 } from 'lucide-react';
 import { Container } from '@/components/ui/Container';
 import { ContactForm } from '@/components/contact/ContactForm';
+import { ContactHero } from '@/components/contact/ContactHero';
 import { WhatsAppIcon } from '@/components/ui/WhatsAppButton';
 import { companyDetails } from '@/data/products';
 import { BreadcrumbJsonLd } from '@/components/seo/JsonLd';
 import { SITE_URL } from '@/lib/site';
-import { HeroMotion, ScrollReveal } from '@/components/motion/MotionPrimitives';
+import { ScrollReveal } from '@/components/motion/MotionPrimitives';
 
 export const metadata: Metadata = {
   title: 'Contact SRTRONIX | Quotes, Technical Inquiries & Lab Workbench Orders',
@@ -71,41 +70,7 @@ export default function ContactPage() {
           { name: 'Contact Us', path: '/contact' },
         ]}
       />
-      {/* Contact Hero with Oscilloscope Background - Starts cleanly below fixed navbar */}
-      <section className="relative mt-[48px] sm:mt-[64px] md:mt-[72px] min-h-[calc(100dvh-48px)] sm:min-h-[calc(100dvh-64px)] md:min-h-[calc(100dvh-72px)] flex items-center py-12 sm:py-16 border-b border-white/10 overflow-hidden">
-        <div className="absolute inset-0 z-0 overflow-hidden select-none pointer-events-none" aria-hidden="true">
-          <Image
-            src="/assets/contact_owon_spectrum_oscilloscope_uhd.jpg"
-            alt="SRTRONIX OWON XDS3000 Oscilloscope & XSA1000 Spectrum Analyzer Testing Laboratory"
-            fill
-            priority
-            quality={100}
-            unoptimized={true}
-            sizes="100vw"
-            className="object-cover object-center"
-          />
-          <div className="absolute inset-x-0 bottom-0 h-20 sm:h-24 bg-gradient-to-t from-black via-black/35 to-transparent pointer-events-none" />
-        </div>
-
-        {/* Contact Hero Content - Shifted to Left Side */}
-        <Container className="relative z-10">
-          <HeroMotion className="max-w-2xl sm:max-w-3xl text-left space-y-5 rounded-2xl p-4 sm:p-0 bg-black/60 sm:bg-transparent border border-white/5 sm:border-transparent">
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/15 border border-white/25 text-amber-200 text-xs font-semibold uppercase tracking-wider shadow-lg backdrop-blur-md">
-              <Sparkles className="w-3.5 h-3.5 text-[#FF8A33]" />
-              <span>DIRECT INSTRUMENTATION DESK</span>
-            </div>
-            <h1 className="text-3xl sm:text-4xl lg:text-5xl xl:text-6xl font-extrabold text-white tracking-tight leading-[1.14] drop-shadow-[0_2px_12px_rgba(0,0,0,0.85)]">
-              Let&apos;s Talk About <br />
-              <span className="text-[#FF8A33]">
-                Your Requirements.
-              </span>
-            </h1>
-            <p className="text-sm sm:text-base lg:text-lg text-slate-200 leading-relaxed font-normal pt-1 max-w-2xl drop-shadow-[0_2px_8px_rgba(0,0,0,0.85)]">
-              Looking for precision test and measurement instruments or customized Smart Work Bench solutions? Our engineering team is ready to help you find the right solution.
-            </p>
-          </HeroMotion>
-        </Container>
-      </section>
+      <ContactHero />
 
       {/* Main Content Area */}
       <section id="inquire" className="py-12 sm:py-16 lg:py-20 scroll-mt-24 sm:scroll-mt-28 bg-black">
