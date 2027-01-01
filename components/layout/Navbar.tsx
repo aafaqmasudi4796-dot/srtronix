@@ -146,7 +146,7 @@ export function Navbar() {
           )}
         </AnimatePresence>
 
-        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-3.5 sm:px-6 py-2">
+        <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-2 px-4 sm:px-6 lg:px-8 py-2">
 
           {/* OFFICIAL SR-TRONIX LOGO */}
 

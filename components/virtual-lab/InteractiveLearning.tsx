@@ -157,7 +157,7 @@ export function InteractiveLearning() {
   return (
     <section
       id="learning-hub"
-      className="bg-slate-50 border-t border-slate-200 py-14 sm:py-20"
+      className="bg-slate-50 border-t border-slate-200 py-12 sm:py-16 lg:py-20"
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <ScrollReveal className="max-w-3xl mb-10">

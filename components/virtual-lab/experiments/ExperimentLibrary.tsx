@@ -77,7 +77,7 @@ export function ExperimentLibrary() {
     <div className="bg-slate-50/60 min-h-[calc(100vh-3.5rem)]">
       {/* Header */}
       <div className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-9 sm:py-11 space-y-5">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-6">
           <div>
             <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#1D4ED8] mb-2">
               <FlaskConical className="h-3.5 w-3.5" />
@@ -145,13 +145,13 @@ export function ExperimentLibrary() {
       </div>
 
       {/* Cards Grid */}
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-9">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
         {filtered.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-slate-300 bg-white p-10 text-center text-sm text-slate-500">
+          <div className="rounded-xl border border-dashed border-slate-300 bg-white p-12 text-center text-sm text-slate-500">
             No experiments match your current filters.
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filtered.map((exp) => (
               <ExperimentCard
                 key={exp.id}

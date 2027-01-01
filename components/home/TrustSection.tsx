@@ -42,7 +42,7 @@ const TRUST_METRICS = [
 
 export function TrustSection() {
   return (
-    <section className="py-10 sm:py-14 bg-black border-b border-white/10">
+    <section className="py-12 sm:py-16 lg:py-20 bg-black border-b border-white/10">
       <Container>
         {/* NUVIO "SHOP BY CATEGORY" ROW */}
         <ScrollReveal className="flex flex-wrap items-center justify-between gap-4 mb-6 sm:mb-8">
@@ -66,7 +66,7 @@ export function TrustSection() {
           </Link>
         </ScrollReveal>
 
-        <StaggerGroup className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+        <StaggerGroup className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           {CATEGORY_SHOWCASE.map((cat) => {
             const count = products.filter((p) => p.category === cat.name).length;
 
@@ -111,7 +111,7 @@ export function TrustSection() {
         </StaggerGroup>
 
         {/* VERIFIED DIRECT MANUFACTURER SUMMARY + 4 METRICS */}
-        <ScrollReveal className="mt-10 rounded-2xl border border-white/10 bg-[#0E0E12] p-5 sm:p-7">
+        <ScrollReveal className="mt-12 rounded-2xl border border-white/10 bg-[#0E0E12] p-6 sm:p-8">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-6 border-b border-white/10">
             <div className="space-y-1">
               <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#FF6B00]/15 border border-[#FF6B00]/35 text-[11px] font-semibold uppercase tracking-wider text-[#FF8A33]">

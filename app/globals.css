@@ -9,6 +9,50 @@
   --primary-orange-hover: #E55D00;
   --accent-navy: #081938;
   --border-subtle: #23232a;
+
+  /* Standardized 4px–96px Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-12: 48px;
+  --space-16: 64px;
+  --space-20: 80px;
+  --space-24: 96px;
+}
+
+/* Reusable vertical section rhythm utilities */
+.section-rhythm {
+  padding-top: var(--space-12);
+  padding-bottom: var(--space-12);
+}
+
+@media (min-width: 640px) {
+  .section-rhythm {
+    padding-top: var(--space-16);
+    padding-bottom: var(--space-16);
+  }
+}
+
+@media (min-width: 1024px) {
+  .section-rhythm {
+    padding-top: var(--space-20);
+    padding-bottom: var(--space-20);
+  }
+}
+
+.section-rhythm-compact {
+  padding-top: var(--space-8);
+  padding-bottom: var(--space-8);
+}
+
+@media (min-width: 640px) {
+  .section-rhythm-compact {
+    padding-top: var(--space-12);
+    padding-bottom: var(--space-12);
+  }
 }
 
 @theme {

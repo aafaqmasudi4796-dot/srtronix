@@ -49,7 +49,7 @@ export function Footer() {
       </div>
 
       {/* MAIN FOOTER */}
-      <Container className="relative pb-12 pt-14">
+      <Container className="relative py-12 sm:py-16">
         <StaggerGroup className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-12 lg:gap-8">
           {/* BRAND INFO */}
           <StaggerItem className="space-y-4 lg:col-span-4">

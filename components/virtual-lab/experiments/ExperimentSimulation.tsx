@@ -42,8 +42,13 @@ export function ExperimentSimulation({
 }: ExperimentSimulationProps) {
   const compMap = new Map(components.map((c) => [c.id, c]));
 
-  // Auto-frame SVG schematic tightly around actual components
-  const minGx = Math.min(...components.map((c) => c.gx)) - 4;
+  // Auto-frame SVG schematic tightly around actual components (extra left pad for vertical source labels)
+  const hasVertSource = components.some(
+    (c) =>
+      (c.type === 'dc-source' || c.type === 'ac-source' || c.type === 'current-source') &&
+      (c.rotation === 0 || c.rotation === 180)
+  );
+  const minGx = Math.min(...components.map((c) => c.gx)) - (hasVertSource ? 5 : 4);
   const maxGx = Math.max(...components.map((c) => c.gx)) + 4;
   const minGy = Math.min(...components.map((c) => c.gy)) - 3;
   const maxGy = Math.max(...components.map((c) => c.gy)) + 3;
@@ -138,6 +143,21 @@ export function ExperimentSimulation({
             {components.map((comp) => {
               const br = dcResult?.ok ? dcResult.branchResults[comp.id] : undefined;
               const val = getComponentValueBadge(comp.type, comp.params);
+              const isVertSource =
+                (comp.type === 'dc-source' ||
+                  comp.type === 'ac-source' ||
+                  comp.type === 'current-source') &&
+                (comp.rotation === 0 || comp.rotation === 180);
+              const isRotatedVertical = comp.rotation === 90 || comp.rotation === 270;
+              const isRoundMeter = comp.type === 'voltmeter' || comp.type === 'ammeter';
+              const sideOffset = isRoundMeter ? 22 : 16;
+              const labelX = isVertSource ? -28 : isRotatedVertical ? sideOffset : 0;
+              const labelY = isVertSource ? -3 : isRotatedVertical ? -4 : -24;
+              const labelAnchor = isVertSource ? 'end' : isRotatedVertical ? 'start' : 'middle';
+              const valueX = isVertSource ? -28 : isRotatedVertical ? sideOffset : 0;
+              const valueY = isVertSource ? 12 : isRotatedVertical ? 11 : 29;
+              const valueAnchor = isVertSource ? 'end' : isRotatedVertical ? 'start' : 'middle';
+
               return (
                 <g key={comp.id} transform={`translate(${comp.gx * GRID_SIZE}, ${comp.gy * GRID_SIZE})`}>
                   <g transform={`rotate(${comp.rotation})`}>
@@ -151,9 +171,9 @@ export function ExperimentSimulation({
                     />
                   </g>
                   <text
-                    x={0}
-                    y={comp.rotation === 90 || comp.rotation === 270 ? -48 : -24}
-                    textAnchor="middle"
+                    x={labelX}
+                    y={labelY}
+                    textAnchor={labelAnchor}
                     fontSize="10"
                     fontFamily="ui-monospace, monospace"
                     fontWeight="bold"
@@ -163,9 +183,9 @@ export function ExperimentSimulation({
                   </text>
                   {br && comp.type !== 'ground' && (
                     <text
-                      x={0}
-                      y={comp.rotation === 90 || comp.rotation === 270 ? 56 : 29}
-                      textAnchor="middle"
+                      x={valueX}
+                      y={valueY}
+                      textAnchor={valueAnchor}
                       fontSize="9.5"
                       fontFamily="ui-monospace, monospace"
                       fontWeight="bold"

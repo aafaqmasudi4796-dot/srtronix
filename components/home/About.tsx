@@ -4,6 +4,7 @@ import React, { useState, useRef, useSyncExternalStore } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { motion, useInView, useReducedMotion } from 'framer-motion';
+import { Container } from '@/components/ui/Container';
 import { CountUpMetric } from '@/components/motion/MotionPrimitives';
 import {
   ArrowUpRight,
@@ -124,14 +125,14 @@ export function About() {
     <section
       ref={sectionRef}
       id="about"
-      className="relative overflow-hidden bg-black border-b border-white/10 pt-14 sm:pt-20 lg:pt-24 pb-10 sm:pb-14 lg:pb-16"
+      className="relative overflow-hidden bg-black border-b border-white/10 py-12 sm:py-16 lg:py-20"
     >
       {/* Subtle Dark Studio Dot Pattern */}
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(#ffffff0d_1px,transparent_1px)] [background-size:28px_28px] opacity-60" />
 
-      <div className="mx-auto max-w-[1440px] px-6 sm:px-10 lg:px-20 relative">
+      <Container className="relative">
 
-        <div className="grid items-center gap-14 lg:grid-cols-12 lg:gap-16">
+        <div className="grid items-center gap-8 lg:grid-cols-12 lg:gap-12">
 
           {/* LEFT CONTENT */}
           <motion.div
@@ -512,7 +513,7 @@ export function About() {
           </motion.div>
 
         </div>
-      </div>
+      </Container>
     </section>
   );
 }

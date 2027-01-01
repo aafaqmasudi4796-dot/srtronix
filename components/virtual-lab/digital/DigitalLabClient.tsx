@@ -65,9 +65,9 @@ export function DigitalLabClient() {
   const srState = evalSrLatch(srQ, srS, srR);
 
   return (
-    <div className="bg-slate-50/60 min-h-[calc(100vh-3.5rem)] pb-14">
+    <div className="bg-slate-50/60 min-h-[calc(100vh-3.5rem)] pb-16">
       <div className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-9 space-y-4">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-4">
           <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#1D4ED8]">
             <Binary className="h-3.5 w-3.5" />
             <span>Interactive Digital Electronics Lab</span>
@@ -107,7 +107,7 @@ export function DigitalLabClient() {
         </div>
       </div>
 
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-8 space-y-6">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 space-y-6">
         {tab === 'gates' && (
           <div className="rounded-2xl border border-[#1E3A5F] bg-[#061022] text-white p-5 sm:p-6 space-y-5">
             <div className="flex flex-wrap gap-1.5">
@@ -186,13 +186,13 @@ export function DigitalLabClient() {
         )}
 
         {tab === 'simplification' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {BOOLEAN_SIMPLIFICATIONS.map((ex) => {
               const allMatch = ([0, 1] as Bit[]).every((a) =>
                 ([0, 1] as Bit[]).every((b) => ex.evalLhs(a, b) === ex.evalRhs(a, b))
               );
               return (
-                <div key={ex.id} className="rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+                <div key={ex.id} className="rounded-xl border border-slate-200 bg-white p-6 space-y-3">
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="text-sm font-bold text-[#081938]">{ex.lawName}</h2>
                     {allMatch && (
@@ -223,8 +223,8 @@ export function DigitalLabClient() {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="rounded-xl border border-slate-200 bg-white p-6 space-y-2">
                 <h2 className="text-sm font-bold text-[#081938]">Half Adder (A + B)</h2>
                 <p className="font-mono text-xs text-slate-500">Sum = A ⊕ B · Carry = A · B</p>
                 <div className="pt-2 flex gap-4 font-mono text-lg font-bold">
@@ -233,7 +233,7 @@ export function DigitalLabClient() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-2">
+              <div className="rounded-xl border border-slate-200 bg-white p-6 space-y-2">
                 <h2 className="text-sm font-bold text-[#081938]">Full Adder (A + B + Cin)</h2>
                 <p className="font-mono text-xs text-slate-500">Sum = A ⊕ B ⊕ Cin · Cout = AB + Cin(A ⊕ B)</p>
                 <div className="pt-2 flex gap-4 font-mono text-lg font-bold">
@@ -242,7 +242,7 @@ export function DigitalLabClient() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-2">
+              <div className="rounded-xl border border-slate-200 bg-white p-6 space-y-2">
                 <h2 className="text-sm font-bold text-[#081938]">2:1 Multiplexer (MUX)</h2>
                 <p className="font-mono text-xs text-slate-500">Routes D0 when SEL=0, D1 when SEL=1</p>
                 <div className="pt-2 font-mono text-lg font-bold text-[#081938]">
@@ -251,7 +251,7 @@ export function DigitalLabClient() {
                 </div>
               </div>
 
-              <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-2">
+              <div className="rounded-xl border border-slate-200 bg-white p-6 space-y-2">
                 <h2 className="text-sm font-bold text-[#081938]">1:2 Demultiplexer (DEMUX)</h2>
                 <p className="font-mono text-xs text-slate-500">Routes Din (= A) to Y0 or Y1 using SEL</p>
                 <div className="pt-2 flex gap-4 font-mono text-lg font-bold">
@@ -264,9 +264,9 @@ export function DigitalLabClient() {
         )}
 
         {tab === 'flipflops' && (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             {/* SR Latch */}
-            <div className="rounded-2xl border border-[#1E3A5F] bg-[#061022] text-white p-5 space-y-4">
+            <div className="rounded-2xl border border-[#1E3A5F] bg-[#061022] text-white p-6 space-y-4">
               <div>
                 <h2 className="text-base font-bold">Active-High SR Latch (NOR)</h2>
                 <p className="text-xs text-slate-400">Set/Reset memory cell; S=1, R=1 is forbidden (invalid).</p>
@@ -303,7 +303,7 @@ export function DigitalLabClient() {
             </div>
 
             {/* Edge-Triggered D Flip-Flop */}
-            <div className="rounded-2xl border border-[#1E3A5F] bg-[#061022] text-white p-5 space-y-4">
+            <div className="rounded-2xl border border-[#1E3A5F] bg-[#061022] text-white p-6 space-y-4">
               <div>
                 <h2 className="text-base font-bold">Rising-Edge D Flip-Flop</h2>
                 <p className="text-xs text-slate-400">Captures data input D cleanly on each CLK rising edge (0 → 1).</p>

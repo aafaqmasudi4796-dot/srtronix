@@ -113,9 +113,9 @@ export default function AboutPage() {
         </Container>
       </section>
       {/* Company Overview Section */}
-      <section className="py-12 sm:py-16 border-b border-white/10 overflow-hidden bg-black">
-        <Container size="wide">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 xl:gap-12 items-center">
+      <section className="py-12 sm:py-16 lg:py-20 border-b border-white/10 overflow-hidden bg-black">
+        <Container>
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             {/* Company Overview Text - On the Left Side */}
             <ScrollReveal direction="right" className="lg:col-span-6 space-y-5">
               <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#FF6B00]/15 text-[#FF8A33] text-xs font-semibold tracking-wider uppercase border border-[#FF6B00]/35">
@@ -163,9 +163,9 @@ export default function AboutPage() {
       </section>
 
       {/* Our Engineering Approach */}
-      <section className="py-14 sm:py-20 bg-[#070709] border-b border-white/10">
+      <section className="py-12 sm:py-16 lg:py-20 bg-[#070709] border-b border-white/10">
         <Container>
-          <ScrollReveal className="max-w-2xl mx-auto text-center space-y-3 mb-10 sm:mb-14">
+          <ScrollReveal className="max-w-2xl mx-auto text-center space-y-3 mb-10 sm:mb-12">
             <h2 className="text-2xl sm:text-3xl lg:text-4xl font-extrabold text-white tracking-tight">
               Our Engineering Approach
             </h2>
@@ -174,7 +174,7 @@ export default function AboutPage() {
             </p>
           </ScrollReveal>
 
-          <StaggerGroup className="grid grid-cols-1 md:grid-cols-3 gap-6 sm:gap-8">
+          <StaggerGroup className="grid grid-cols-1 md:grid-cols-3 gap-6">
             <StaggerItem>
               <MotionSurface className="h-full p-6 rounded-2xl bg-[#0E0E12] border border-white/10 space-y-3 hover:border-[#FF6B00]/40 transition-colors">
                 <div className="w-10 h-10 rounded-xl bg-[#FF6B00]/15 text-[#FF8A33] border border-[#FF6B00]/35 flex items-center justify-center">
@@ -221,9 +221,9 @@ export default function AboutPage() {
       </section>
 
       {/* Engineered & Assembled in India */}
-      <section className="py-14 sm:py-20 bg-black border-b border-white/10">
+      <section className="py-12 sm:py-16 lg:py-20 bg-black border-b border-white/10">
         <Container>
-          <ScrollReveal className="max-w-4xl mx-auto rounded-3xl bg-gradient-to-br from-[#060E24] via-[#0B1938] to-[#040B1A] border border-white/10 text-white p-6 sm:p-10 lg:p-14 relative overflow-hidden shadow-xl">
+          <ScrollReveal className="max-w-4xl mx-auto rounded-3xl bg-gradient-to-br from-[#060E24] via-[#0B1938] to-[#040B1A] border border-white/10 text-white p-6 sm:p-8 lg:p-12 relative overflow-hidden shadow-xl">
             <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-[#FF6B00]/20 rounded-full blur-3xl pointer-events-none" />
 
             <div className="relative space-y-6">

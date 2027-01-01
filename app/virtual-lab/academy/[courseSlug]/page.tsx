@@ -50,9 +50,9 @@ export default async function CoursePage({
           { name: course.title, path: `/virtual-lab/academy/${course.slug}` },
         ]}
       />
-      <div className="bg-slate-50/50 min-h-[calc(100vh-3.5rem)] pb-14">
+      <div className="bg-slate-50/50 min-h-[calc(100vh-3.5rem)] pb-16">
         <div className="border-b border-slate-200 bg-white">
-          <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8 space-y-3">
+          <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-4">
             <Link
               href="/virtual-lab/academy"
               className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#1D4ED8] hover:text-[#081938]"
@@ -73,9 +73,9 @@ export default async function CoursePage({
           </div>
         </div>
 
-        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 pt-8 space-y-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-2">
+        <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="rounded-xl border border-slate-200 bg-white p-6 space-y-2">
               <h2 className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">Learning Objectives</h2>
               <ul className="list-disc list-inside text-sm text-slate-700 space-y-1">
                 {course.objectives.map((o, i) => (
@@ -83,7 +83,7 @@ export default async function CoursePage({
                 ))}
               </ul>
             </div>
-            <div className="rounded-xl border border-slate-200 bg-white p-5 space-y-2">
+            <div className="rounded-xl border border-slate-200 bg-white p-6 space-y-2">
               <h2 className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">Prerequisites</h2>
               <ul className="list-disc list-inside text-sm text-slate-700 space-y-1">
                 {course.prerequisites.map((p, i) => (

@@ -74,7 +74,7 @@ export function ProductCatalogView() {
 
   return (
     <div className="w-full bg-black text-white min-h-screen">
-      <Container size="wide" className="pt-24 sm:pt-28 lg:pt-32 pb-16 sm:pb-24">
+      <Container className="pt-24 sm:pt-28 pb-16 sm:pb-20">
         {/* CATALOG HEADER */}
         <HeroMotion className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8 sm:mb-10">
           <div className="max-w-3xl space-y-4">

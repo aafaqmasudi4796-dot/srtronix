@@ -24,7 +24,7 @@ export function ExperimentCard({ experiment, progress }: ExperimentCardProps) {
   const isStarted = Boolean(progress?.startedAt) && !isCompleted;
 
   return (
-    <article className="flex flex-col rounded-xl border border-slate-200 bg-white p-5 transition-colors hover:border-[#1D4ED8]/60">
+    <article className="flex flex-col rounded-xl border border-slate-200 bg-white p-5 sm:p-6 transition-colors hover:border-[#1D4ED8]/60">
       <div className="flex items-start justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5 text-[10.5px] font-semibold">
           <span className="rounded bg-[#081938] px-2 py-0.5 font-mono text-white">
@@ -72,17 +72,19 @@ export function ExperimentCard({ experiment, progress }: ExperimentCardProps) {
         )}
       </div>
 
-      <div className="mt-auto pt-4 flex items-center justify-between gap-2 border-t border-slate-100 mt-4">
-        <span className="text-[11px] font-mono text-slate-500 truncate">
-          {experiment.instruments.join(' · ')}
-        </span>
-        <Link
-          href={`/virtual-lab/experiments/${experiment.slug}`}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#081938] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8]"
-        >
-          <span>{isCompleted ? 'Review' : 'Open Lab'}</span>
-          <ArrowRight className="h-3.5 w-3.5" />
-        </Link>
+      <div className="mt-auto pt-4">
+        <div className="flex items-center justify-between gap-2 border-t border-slate-100 pt-4">
+          <span className="text-[11px] font-mono text-slate-500 truncate">
+            {experiment.instruments.join(' · ')}
+          </span>
+          <Link
+            href={`/virtual-lab/experiments/${experiment.slug}`}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-md bg-[#081938] px-3 py-1.5 text-xs font-semibold text-white transition-colors hover:bg-[#1D4ED8]"
+          >
+            <span>{isCompleted ? 'Review' : 'Open Lab'}</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       </div>
     </article>
   );

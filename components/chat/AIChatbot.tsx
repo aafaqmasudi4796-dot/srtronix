@@ -390,7 +390,7 @@ export function AIChatbot() {
 
   // Dismiss tooltip after 8s
   useEffect(() => {
-    const timer = setTimeout(() => setShowTooltip(false), 8000);
+    const timer = setTimeout(() => setShowTooltip(false), 5000);
     return () => clearTimeout(timer);
   }, []);
 
@@ -1271,37 +1271,30 @@ export function AIChatbot() {
         style={{ y: launcherY }}
         whileDrag={{ scale: 1.08 }}
         className={`fixed bottom-4 sm:bottom-5 ${
-          dockSide === 'right' ? 'right-4 sm:right-5 items-end' : 'left-4 sm:left-5 items-start'
-        } z-50 flex flex-col cursor-grab active:cursor-grabbing select-none`}
+          dockSide === 'right' ? 'right-4 sm:right-5' : 'left-4 sm:left-5 flex-row-reverse'
+        } z-50 flex items-center gap-2.5 cursor-grab active:cursor-grabbing select-none`}
       >
         <AnimatePresence>
           {!isOpen && showTooltip && !hasOpenedBefore && (
             <motion.div
-              initial={{ opacity: 0, y: 10, scale: 0.9 }}
-              animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 5, scale: 0.9 }}
-              transition={{ duration: 0.3 }}
-              className={`mb-2.5 ${
-                dockSide === 'right' ? 'mr-1' : 'ml-1'
-              } bg-[#0E0E12] text-white text-xs px-3 py-2 rounded-2xl shadow-xl border border-white/15 flex items-center gap-2 cursor-pointer max-w-[240px]`}
+              initial={{ opacity: 0, x: dockSide === 'right' ? 8 : -8, scale: 0.94 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: dockSide === 'right' ? 6 : -6, scale: 0.94 }}
+              transition={{ duration: 0.24 }}
+              className="hidden lg:flex items-center gap-2 bg-[#0E0E12]/95 text-white px-3 py-1.5 rounded-full shadow-lg border border-white/15 cursor-pointer whitespace-nowrap backdrop-blur-md"
               onClick={() => setIsOpen(true)}
             >
-              <div className="w-1.5 h-1.5 rounded-full bg-[#FF6B00] animate-ping shrink-0" />
-              <div className="flex-1">
-                <span className="font-semibold block text-[10px] text-[#FF8A33]">
-                  SRTRONIX AI Assistant
-                </span>
-                <span className="text-[9px] text-neutral-400">
-                  Specs, comparisons &amp; B2B quotes
-                </span>
-              </div>
+              <span className="w-1.5 h-1.5 rounded-full bg-[#FF6B00] animate-ping shrink-0" />
+              <span className="font-semibold text-[11px] text-[#FF9B4F]">
+                Ask AI Assistant
+              </span>
               <button
                 type="button"
                 onClick={(e) => {
                   e.stopPropagation();
                   setShowTooltip(false);
                 }}
-                className="text-neutral-400 hover:text-white p-0.5 ml-0.5"
+                className="text-neutral-400 hover:text-white p-0.5 cursor-pointer"
                 aria-label="Dismiss tooltip"
               >
                 <X className="w-3 h-3" />

@@ -90,7 +90,7 @@ export function ProductComparisonTable({
     <section
       id="product-comparison"
       aria-label="Product comparison table"
-      className="mt-14 sm:mt-20 pt-10 sm:pt-14 border-t border-white/10"
+      className="mt-16 sm:mt-20 pt-12 sm:pt-16 border-t border-white/10"
     >
       {/* Header Row */}
       <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mb-6 sm:mb-8">

@@ -10,7 +10,6 @@ import {
   Radio,
   Gauge,
   Zap,
-  ArrowLeft,
   ArrowDown,
   Info,
   BookOpen,
@@ -343,7 +342,7 @@ export function VirtualLabClient() {
   return (
     <div className="min-h-screen bg-white text-[#081938]">
       {/* Dark Navy Precision Lab Hero */}
-      <section className="relative overflow-hidden bg-gradient-to-br from-[#030A18] via-[#081938] to-[#0B224A] pt-10 sm:pt-12 pb-12 sm:pb-14 text-white border-b border-[#1E3A5F]">
+      <section className="relative overflow-hidden bg-gradient-to-br from-[#030A18] via-[#081938] to-[#0B224A] py-12 sm:py-16 text-white border-b border-[#1E3A5F]">
         {/* Subtle technical engineering grid */}
         <div
           className="pointer-events-none absolute inset-0 opacity-35"
@@ -364,15 +363,7 @@ export function VirtualLabClient() {
         />
 
         <div className="relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
-            <Link
-              href="/"
-              className="inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/10 px-3.5 py-1.5 text-xs font-semibold text-white transition-colors hover:border-[#4A7EB8] hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#38BDF8]"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              <span>SRTRONIX Website</span>
-            </Link>
-
+          <div className="flex items-center justify-start sm:justify-end mb-6">
             <span className="inline-flex items-center gap-2 rounded-full border border-[#4A7EB8]/45 bg-[#4A7EB8]/15 px-3.5 py-1 text-[11px] font-mono uppercase tracking-wider text-sky-200">
               <span className="h-1.5 w-1.5 rounded-full bg-[#38BDF8]" />
               Interactive Simulation Environment
@@ -455,7 +446,7 @@ export function VirtualLabClient() {
       {/* Clean White Laboratory Workspace */}
       <section
         id="instrument-bench"
-        className="relative bg-white py-10 sm:py-14 scroll-mt-20"
+        className="relative bg-white py-12 sm:py-16 scroll-mt-20"
       >
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           {/* Simulation Disclosure */}

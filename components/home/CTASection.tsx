@@ -7,9 +7,9 @@ import { ScrollReveal } from '@/components/motion/MotionPrimitives';
 
 export function CTASection() {
   return (
-    <section className="py-12 sm:py-16 md:py-20 bg-black relative overflow-hidden">
+    <section className="py-12 sm:py-16 lg:py-20 bg-black relative overflow-hidden">
       <Container>
-        <ScrollReveal className="relative rounded-3xl bg-gradient-to-br from-[#060E24] via-[#0B1938] to-[#040B1A] border border-white/10 text-white p-6 sm:p-10 md:p-12 lg:p-16 overflow-hidden shadow-2xl shadow-black">
+        <ScrollReveal className="relative rounded-3xl bg-gradient-to-br from-[#060E24] via-[#0B1938] to-[#040B1A] border border-white/10 text-white p-6 sm:p-8 lg:p-12 overflow-hidden shadow-2xl shadow-black">
           {/* Subtle decorative glow accents */}
           <div
             className="absolute top-0 right-0 -mr-20 -mt-20 w-80 h-80 rounded-full pointer-events-none"

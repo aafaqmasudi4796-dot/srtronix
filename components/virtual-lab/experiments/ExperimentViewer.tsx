@@ -140,10 +140,10 @@ export function ExperimentViewer({ experiment }: ExperimentViewerProps) {
   };
 
   return (
-    <div className="bg-slate-50/50 min-h-[calc(100vh-3.5rem)] pb-14">
+    <div className="bg-slate-50/50 min-h-[calc(100vh-3.5rem)] pb-16">
       {/* Top Bar */}
       <div className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-4">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-8 sm:py-12 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <Link
               href="/virtual-lab/experiments"
@@ -213,10 +213,10 @@ export function ExperimentViewer({ experiment }: ExperimentViewerProps) {
       </div>
 
       {/* Main Content */}
-      <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8 pt-8 space-y-6">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pt-8 sm:pt-12 space-y-6">
         {/* Objectives & Required Components */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-2.5">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 space-y-3">
             <h2 className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
               Learning Objectives
             </h2>
@@ -227,7 +227,7 @@ export function ExperimentViewer({ experiment }: ExperimentViewerProps) {
             </ul>
           </section>
 
-          <section className="rounded-xl border border-slate-200 bg-white p-5 space-y-2.5">
+          <section className="rounded-xl border border-slate-200 bg-white p-5 sm:p-6 space-y-3">
             <h2 className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
               Required Components &amp; Instruments
             </h2>
@@ -352,8 +352,8 @@ export function ExperimentViewer({ experiment }: ExperimentViewerProps) {
         />
 
         {/* Procedure & Learning Hints */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-          <section className="lg:col-span-7 rounded-xl border border-slate-200 bg-white p-5 space-y-3">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <section className="lg:col-span-7 rounded-xl border border-slate-200 bg-white p-5 sm:p-6 space-y-3">
             <h2 className="text-base font-bold text-[#081938]">Step-by-Step Procedure</h2>
             <ol className="list-decimal list-inside space-y-2 text-sm text-slate-700">
               {experiment.procedure.map((step, i) => (
@@ -363,7 +363,7 @@ export function ExperimentViewer({ experiment }: ExperimentViewerProps) {
           </section>
 
           <section className="lg:col-span-5 space-y-4">
-            <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-4 space-y-2">
+            <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-5 space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-800">
                 <AlertTriangle className="h-3.5 w-3.5" />
                 <span>Common Mistakes</span>
@@ -375,7 +375,7 @@ export function ExperimentViewer({ experiment }: ExperimentViewerProps) {
               </ul>
             </div>
 
-            <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-4 space-y-2">
+            <div className="rounded-xl border border-blue-200 bg-blue-50/70 p-5 space-y-2">
               <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
                 <Lightbulb className="h-3.5 w-3.5" />
                 <span>Engineering Hints</span>
@@ -476,7 +476,7 @@ export function ExperimentViewer({ experiment }: ExperimentViewerProps) {
             <h2 className="text-xs font-bold uppercase tracking-wider text-[#1D4ED8]">
               Recommended Real SRTRONIX Lab Hardware
             </h2>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {recommendedProducts.map((p) => (
                 <div key={p.id} className="rounded-lg border border-slate-200 bg-slate-50/70 p-4 flex flex-col justify-between gap-3">
                   <div>

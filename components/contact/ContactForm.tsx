@@ -110,7 +110,7 @@ export function ContactForm() {
   };
 
   return (
-    <div className="bg-[#0E0E12] rounded-3xl border border-white/10 p-6 sm:p-8 lg:p-10 shadow-xl shadow-black">
+    <div className="bg-[#0E0E12] rounded-3xl border border-white/10 p-6 sm:p-8 shadow-xl shadow-black">
       <AnimatePresence mode="wait">
         {status === 'success' ? (
           <motion.div

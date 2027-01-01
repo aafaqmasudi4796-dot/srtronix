@@ -77,7 +77,7 @@ export function ProductDetails({ product, relatedProducts }: ProductDetailsProps
         </HeroMotion>
 
         {/* Top Product Hero Layout */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-14 pb-14 border-b border-white/10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 pb-12 sm:pb-16 border-b border-white/10">
           {/* Left Column: Clean Studio Image Showcase */}
           <HeroMotion delay={0.05} className="lg:col-span-6 space-y-4">
             <div className="group relative aspect-[4/3] rounded-3xl bg-[#0E0E12] border border-white/10 p-4 sm:p-6 flex items-center justify-center overflow-hidden shadow-xl shadow-black">
@@ -96,8 +96,8 @@ export function ProductDetails({ product, relatedProducts }: ProductDetailsProps
 
               {product.badge && (
                 <div className="absolute top-4 left-4 pointer-events-none">
-                  <div className="bg-[#FF6B00]/20 text-[#FF8A33] text-xs font-semibold px-3 py-1 rounded-full border border-[#FF6B00]/40 flex items-center gap-1.5 backdrop-blur-md">
-                    <Sparkles className="w-3.5 h-3.5 text-[#FF6B00]" />
+                  <div className="bg-black/85 text-[#FF9B4F] text-xs font-semibold px-3 py-1 rounded-full border border-[#FF6B00]/60 shadow-sm flex items-center gap-1.5 backdrop-blur-md">
+                    <Sparkles className="w-3.5 h-3.5 text-[#FF8A33]" />
                     <span>{product.badge}</span>
                   </div>
                 </div>
@@ -251,8 +251,8 @@ export function ProductDetails({ product, relatedProducts }: ProductDetailsProps
         </div>
 
         {/* Comprehensive Technical Specifications & Features */}
-        <div className="py-14 border-b border-white/10">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
+        <div className="py-12 sm:py-16 border-b border-white/10">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
             {/* Left 7 Columns: Technical Specifications Breakdown */}
             <ScrollReveal className="lg:col-span-7 space-y-6">
               <div>
@@ -363,7 +363,7 @@ export function ProductDetails({ product, relatedProducts }: ProductDetailsProps
 
         {/* Related Products Section */}
         {relatedProducts.length > 0 && (
-          <div className="pt-14 space-y-8">
+          <div className="pt-12 sm:pt-16 space-y-8">
             <ScrollReveal className="flex items-center justify-between gap-4 flex-wrap">
               <div>
                 <h2 className="text-2xl font-bold text-white">

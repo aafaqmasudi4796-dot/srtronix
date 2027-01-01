@@ -25,8 +25,8 @@ export function ProductCard({ product, featured = false }: ProductCardProps) {
       {/* Top badges */}
       <div className="absolute top-3.5 left-3.5 right-3.5 z-10 flex items-center justify-between pointer-events-none">
         {product.badge ? (
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold tracking-wide uppercase rounded-full bg-[#FF6B00]/20 text-[#FF8A33] border border-[#FF6B00]/40 shadow-xs backdrop-blur-md">
-            <Sparkles className="w-3 h-3 text-[#FF6B00]" />
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold tracking-wide uppercase rounded-full bg-black/85 text-[#FF9B4F] border border-[#FF6B00]/60 shadow-sm backdrop-blur-md">
+            <Sparkles className="w-3 h-3 text-[#FF8A33]" />
             {product.badge}
           </span>
         ) : (
@@ -58,19 +58,19 @@ export function ProductCard({ product, featured = false }: ProductCardProps) {
 
       {/* Card Content */}
       <div className="flex-1 flex flex-col p-5 sm:p-6 bg-[#0E0E12]">
-        <div className="mb-2">
+        <div className="mb-3">
           <Link href={`/products/${product.slug}`}>
             <h3 className="text-lg font-bold text-white group-hover:text-[#FF8A33] transition-colors line-clamp-1">
               {product.name}
             </h3>
           </Link>
-          <p className="mt-2 text-xs sm:text-sm text-neutral-400 line-clamp-2 leading-relaxed">
+          <p className="mt-1.5 text-xs sm:text-sm text-neutral-400 line-clamp-2 leading-relaxed">
             {product.shortDescription}
           </p>
         </div>
 
         {/* Key Specs Pills */}
-        <div className="my-4 pt-3 border-t border-white/10 grid grid-cols-2 gap-2 text-xs">
+        <div className="mt-2 mb-4 pt-3 border-t border-white/10 grid grid-cols-2 gap-2 text-xs">
           {product.keySpecs.slice(0, 4).map((spec, i) => (
             <div
               key={i}
@@ -87,7 +87,8 @@ export function ProductCard({ product, featured = false }: ProductCardProps) {
         </div>
 
         {/* Footer Actions */}
-        <div className="mt-auto pt-3 border-t border-white/10 flex items-center justify-between gap-2">
+        <div className="mt-auto pt-4">
+          <div className="pt-4 border-t border-white/10 flex items-center justify-between gap-2">
           <Button
             href={`/contact?product=${encodeURIComponent(product.name)}#inquire`}
             variant="secondary"
@@ -104,6 +105,7 @@ export function ProductCard({ product, featured = false }: ProductCardProps) {
             <span>View Details</span>
             <ArrowRight className="w-3.5 h-3.5 transition-transform duration-200 group-hover:translate-x-1 group-hover/details:translate-x-1.5" />
           </Link>
+          </div>
         </div>
       </div>
     </TiltSurface>

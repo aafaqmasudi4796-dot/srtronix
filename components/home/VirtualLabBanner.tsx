@@ -15,10 +15,10 @@ export function VirtualLabBanner() {
   return (
     <section
       id="virtual-lab"
-      className="bg-black py-12 sm:py-16 md:py-20 border-b border-white/10"
+      className="bg-black py-12 sm:py-16 lg:py-20 border-b border-white/10"
     >
       <Container>
-        <ScrollReveal className="relative overflow-hidden rounded-3xl border border-[#244675] bg-gradient-to-br from-[#030A18] via-[#081938] to-[#0B2650] p-6 sm:p-10 lg:p-12 text-white shadow-2xl shadow-black">
+        <ScrollReveal className="relative overflow-hidden rounded-3xl border border-[#244675] bg-gradient-to-br from-[#030A18] via-[#081938] to-[#0B2650] p-6 sm:p-8 lg:p-12 text-white shadow-2xl shadow-black">
           {/* Technical engineering grid overlay */}
           <div
             className="pointer-events-none absolute inset-0 opacity-30"
@@ -38,7 +38,7 @@ export function VirtualLabBanner() {
             aria-hidden="true"
           />
 
-          <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
+          <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
             {/* Copy Column */}
             <div className="lg:col-span-7 space-y-4">
               <div className="inline-flex items-center gap-2 rounded-full border border-[#4A7EB8]/45 bg-[#4A7EB8]/15 px-3.5 py-1 text-[11px] font-mono font-semibold uppercase tracking-wider text-sky-200">

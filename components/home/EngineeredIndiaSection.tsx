@@ -23,10 +23,10 @@ const SPOTLIGHT_SPECS = [
 
 export function EngineeredIndiaSection() {
   return (
-    <section className="py-12 sm:py-16 md:py-20 bg-black border-b border-white/10 overflow-hidden">
+    <section className="py-12 sm:py-16 lg:py-20 bg-black border-b border-white/10 overflow-hidden">
       <Container>
         {/* NUVIO DARK SPOTLIGHT COLLECTION BANNER */}
-        <ScrollReveal className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#060B24] via-[#0B1638] to-[#081029] border border-white/10 text-white p-6 sm:p-10 lg:p-12 shadow-2xl shadow-black">
+        <ScrollReveal className="relative rounded-3xl overflow-hidden bg-gradient-to-br from-[#060B24] via-[#0B1638] to-[#081029] border border-white/10 text-white p-6 sm:p-8 lg:p-12 shadow-2xl shadow-black">
           {/* Ambient Glows */}
           <div
             className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full"

@@ -51,9 +51,9 @@ export function LessonViewer({ course, chapterTitle, lesson }: LessonViewerProps
   const nextLesson = idx >= 0 && idx < allLessons.length - 1 ? allLessons[idx + 1] : null;
 
   return (
-    <div className="bg-slate-50/50 min-h-[calc(100vh-3.5rem)] pb-14">
+    <div className="bg-slate-50/50 min-h-[calc(100vh-3.5rem)] pb-16">
       <div className="border-b border-slate-200 bg-white">
-        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-7 space-y-3">
+        <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8 py-8 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <Link
               href={`/virtual-lab/academy/${course.slug}`}

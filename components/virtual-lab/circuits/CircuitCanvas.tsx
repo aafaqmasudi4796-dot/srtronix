@@ -374,6 +374,20 @@ export function CircuitCanvas({
             const isSel = selectedComponentId === comp.id;
             const br = dcResult?.ok ? dcResult.branchResults[comp.id] : undefined;
             const valueBadge = getComponentValueBadge(comp.type, comp.params);
+            const isVertSource =
+              (comp.type === 'dc-source' ||
+                comp.type === 'ac-source' ||
+                comp.type === 'current-source') &&
+              (comp.rotation === 0 || comp.rotation === 180);
+            const isRotatedVertical = comp.rotation === 90 || comp.rotation === 270;
+            const isRoundMeter = comp.type === 'voltmeter' || comp.type === 'ammeter';
+            const sideOffset = isRoundMeter ? 22 : 16;
+            const labelX = isVertSource ? -28 : isRotatedVertical ? sideOffset : 0;
+            const labelY = isVertSource ? -3 : isRotatedVertical ? -4 : -24;
+            const labelAnchor = isVertSource ? 'end' : isRotatedVertical ? 'start' : 'middle';
+            const valueX = isVertSource ? -28 : isRotatedVertical ? sideOffset : 0;
+            const valueY = isVertSource ? 12 : isRotatedVertical ? 11 : 30;
+            const valueAnchor = isVertSource ? 'end' : isRotatedVertical ? 'start' : 'middle';
 
             return (
               <g
@@ -417,9 +431,9 @@ export function CircuitCanvas({
 
                 {/* Component Label + Value */}
                 <text
-                  x={0}
-                  y={comp.rotation === 90 || comp.rotation === 270 ? -50 : -24}
-                  textAnchor="middle"
+                  x={labelX}
+                  y={labelY}
+                  textAnchor={labelAnchor}
                   fontSize="10"
                   fontWeight="700"
                   fontFamily="ui-monospace, monospace"
@@ -433,9 +447,9 @@ export function CircuitCanvas({
                 {/* Live Branch Current / Voltmeter Readout */}
                 {br && comp.type !== 'ground' && (
                   <text
-                    x={0}
-                    y={comp.rotation === 90 || comp.rotation === 270 ? 58 : 30}
-                    textAnchor="middle"
+                    x={valueX}
+                    y={valueY}
+                    textAnchor={valueAnchor}
                     fontSize="9"
                     fontWeight="600"
                     fontFamily="ui-monospace, monospace"

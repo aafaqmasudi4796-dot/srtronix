@@ -70,8 +70,8 @@ export function RelatedProducts({ instrument }: RelatedProductsProps) {
     .filter((p): p is NonNullable<typeof p> => Boolean(p));
 
   return (
-    <ScrollReveal className="mt-8 rounded-2xl border border-slate-200 bg-white p-5 sm:p-7 shadow-sm">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between border-b border-slate-200 pb-4 mb-5">
+    <ScrollReveal className="mt-8 rounded-2xl border border-slate-200 bg-white p-6 sm:p-8 shadow-sm">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between border-b border-slate-200 pb-4 mb-6">
         <div>
           <span className="inline-flex items-center gap-1.5 rounded-full bg-[#4A7EB8]/10 border border-[#4A7EB8]/25 px-3 py-1 text-[11px] font-semibold uppercase tracking-wider text-[#081938] mb-2">
             <span className="h-1.5 w-1.5 rounded-full bg-[#4A7EB8]" />
@@ -103,7 +103,7 @@ export function RelatedProducts({ instrument }: RelatedProductsProps) {
 
       <StaggerGroup
         staggerDelay={0.06}
-        className={`grid grid-cols-1 gap-5 ${
+        className={`grid grid-cols-1 gap-6 ${
           matchedProducts.length === 2
             ? 'md:grid-cols-2'
             : 'md:grid-cols-2 lg:grid-cols-3'
@@ -132,7 +132,7 @@ export function RelatedProducts({ instrument }: RelatedProductsProps) {
                 />
               </Link>
 
-              <div className="flex flex-1 flex-col p-4 sm:p-5">
+              <div className="flex flex-1 flex-col p-5 sm:p-6">
                 <Link href={`/products/${product.slug}`}>
                   <h4 className="text-base font-bold text-[#081938] group-hover:text-[#1D4ED8] transition-colors">
                     {product.name}

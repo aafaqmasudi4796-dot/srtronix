@@ -27,7 +27,7 @@ export function FeaturedProducts() {
   return (
     <section
       id="featured-products"
-      className="bg-black py-12 sm:py-16 md:py-20 border-b border-white/10 scroll-mt-20"
+      className="bg-black py-12 sm:py-16 lg:py-20 border-b border-white/10 scroll-mt-20"
     >
       <Container>
         {/* NUVIO OVERLAPPING HEADER BANNER + DARK OBSIDIAN FLOATING CONTAINER */}
@@ -45,14 +45,14 @@ export function FeaturedProducts() {
         </ScrollReveal>
 
         {/* FLOATING DARK STUDIO CONTAINER */}
-        <div className="relative z-10 -mt-12 sm:-mt-16 rounded-3xl border border-white/15 bg-[#0D0D11] p-5 sm:p-8 shadow-2xl shadow-black">
-          <StaggerGroup className="grid grid-cols-1 gap-6 sm:gap-7 md:grid-cols-3">
+        <div className="relative z-10 -mt-12 sm:-mt-16 rounded-3xl border border-white/15 bg-[#0D0D11] p-6 sm:p-8 shadow-2xl shadow-black">
+          <StaggerGroup className="grid grid-cols-1 gap-6 md:grid-cols-3">
             {featuredItems.map((product) => (
               <StaggerItem key={product.id} className="flex">
                 <TiltSurface
                   maxTilt={4}
                   hoverY={-5}
-                  className="group flex w-full flex-col rounded-2xl border border-white/10 bg-[#14141A] p-5 transition-[border-color,box-shadow] duration-300 hover:border-[#FF6B00]/60 hover:shadow-2xl hover:shadow-black/80"
+                  className="group flex w-full flex-col rounded-2xl border border-white/10 bg-[#14141A] p-5 sm:p-6 transition-[border-color,box-shadow] duration-300 hover:border-[#FF6B00]/60 hover:shadow-2xl hover:shadow-black/80"
                 >
                   <div className="mb-3 flex items-center justify-between gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-full bg-[#FF6B00]/15 border border-[#FF6B00]/35 px-3 py-1 text-[11px] font-semibold text-[#FF8A33]">
@@ -109,7 +109,8 @@ export function FeaturedProducts() {
                       ))}
                     </ul>
 
-                    <div className="mt-auto flex items-center justify-between gap-3 border-t border-white/10 pt-4 mt-5">
+                    <div className="mt-auto pt-4">
+                      <div className="flex items-center justify-between gap-3 border-t border-white/10 pt-4">
                       <Link
                         href={`/contact?product=${encodeURIComponent(product.name)}#inquire`}
                         className="rounded-full bg-white px-4 py-2 text-xs font-semibold text-black hover:bg-[#FF6B00] hover:text-white transition-colors"
@@ -124,6 +125,7 @@ export function FeaturedProducts() {
                         <span>View Details</span>
                         <ArrowRight className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1 group-hover/details:translate-x-1.5" />
                       </Link>
+                      </div>
                     </div>
                   </div>
                 </TiltSurface>

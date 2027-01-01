@@ -108,10 +108,10 @@ export default function ContactPage() {
       </section>
 
       {/* Main Content Area */}
-      <section id="inquire" className="py-12 sm:py-16 md:py-20 scroll-mt-24 sm:scroll-mt-28 bg-black">
+      <section id="inquire" className="py-12 sm:py-16 lg:py-20 scroll-mt-24 sm:scroll-mt-28 bg-black">
         <Container>
           {/* 2-Column Layout: Form on Left/Center, Info Cards on Right */}
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 sm:gap-10 lg:gap-14 items-start">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-start">
             {/* Contact Form Column */}
             <ScrollReveal direction="right" className="lg:col-span-7">
               <Suspense
@@ -128,7 +128,7 @@ export default function ContactPage() {
             {/* Contact Details Column */}
             <ScrollReveal direction="left" delay={0.08} className="lg:col-span-5 space-y-6">
               {/* Direct Contact Card */}
-              <div className="bg-[#0E0E12] rounded-3xl border border-white/10 p-5 sm:p-8 space-y-6 shadow-xl shadow-black">
+              <div className="bg-[#0E0E12] rounded-3xl border border-white/10 p-6 sm:p-8 space-y-6 shadow-xl shadow-black">
                 <h2 className="text-xl font-bold text-white">
                   Official Contact Information
                 </h2>
