@@ -89,7 +89,6 @@ export function Hero() {
   const goNext = useCallback(() => {
     setActiveIndex((prev) => (prev === HERO_SLIDES.length - 1 ? 0 : prev + 1));
   }, []);
-
   useEffect(() => {
     if (!isInView || isPaused || prefersReduced) return;
     const id = window.setTimeout(() => {
@@ -174,7 +173,7 @@ export function Hero() {
               </div>
 
               {/* Product Subtitle */}
-              <p className="mt-3 sm:mt-4 text-xl sm:text-2xl lg:text-[28px] xl:text-[32px] font-medium tracking-tight text-white/95 leading-[1.2] drop-shadow-[0_2px_14px_rgba(0,0,0,0.9)]">
+              <p className="mt-3 sm:mt-4 text-lg sm:text-xl lg:text-2xl xl:text-[26px] font-medium tracking-tight text-white/95 leading-[1.2] drop-shadow-[0_2px_14px_rgba(0,0,0,0.9)]">
                 {currentSlide.subtitle}
               </p>
 
